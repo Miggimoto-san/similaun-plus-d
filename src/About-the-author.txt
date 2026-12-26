@@ -1,0 +1,21 @@
+// About the author: this text is shown in Similaun+ under Settings › "About the author".
+// This is the public version that goes into Setup and onto GitHub. On the computer where Similaun+ is built,
+// the personal file next to Similaun.exe is used instead (it may be longer).
+// Lines that start with // are notes and are not shown.
+// At the top: Name, Headline, Location and the links. Then the text. A line starting with "## " begins a section, "- " a list item.
+
+Name: Domenique Hopfgartner
+Headline: Head of Brand & Communication
+Location: Bolzano, World (EU)
+GitHub: https://github.com/Miggimoto-san
+Reddit: https://www.reddit.com/user/New-Advisor-8001/
+YouTube: https://www.youtube.com/@SimilaunPlus
+
+## About
+Two decades of experience in brand management, communication and digital marketing in international environments. Since 2022, I have been bringing AI-powered ways of working into communication.
+
+## Why Similaun+
+I built Similaun+ in my spare time, together with an AI coding assistant: a writing, translation and picture assistant that stays on your own computer. A little winter gift, free and open source.
+
+## Contact
+The easiest way to reach me is an issue on GitHub or a message on Reddit. Feedback for future updates is always welcome.
