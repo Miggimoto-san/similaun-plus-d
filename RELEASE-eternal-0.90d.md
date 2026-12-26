@@ -1,6 +1,6 @@
 **Download:** Similaun-Plus-D-Setup.exe below (Windows 10/11, 64 bit). Installation about 15 to 35 minutes, depending on your internet connection. The file is not signed: if Windows warns, click **More info → Run anyway**.
 
-SHA-256: `2d49cd3271da240bbb0b00843c59406e74e2d3556ba509e10996b7736e57f7a7`
+SHA-256: `2b98f6a39cfd473c419f7149155b68e008cb0188d960f14d08dbbcd53d6bfc19`
 
 [English](#english) · [Deutsch](#deutsch) · [Italiano](#italiano)
 
@@ -16,6 +16,8 @@ What changed
 - **Installs next to Similaun+**: own folder (`%LOCALAPPDATA%\Programs\SimilaunPlusD`), own shortcut and Apps entry, own model (`similaun-d`). The base models are shared, so nothing is downloaded twice.
 - **New icon**: S+ in polished gold on anthracite.
 - **A new logo show**: hold the logo for three seconds. The logo jumps through its twelve designs like through comic dimensions: halftone dots, inks printed slightly off, speed lines, sound words and a short glitch between the dimensions, with a quiet lo-fi beat made on the spot (no recording, nothing is loaded). Esc ends it, M switches the music off.
+- **A cleaner, calmer interface**: rebuilt from scratch with calm surfaces, one gold accent and clear groups. "New chat" at the top, a chat search (Ctrl+K) and chats grouped by day. Four labelled buttons at the bottom: About me, Google, Internet and Settings. Settings is grouped like a phone's settings app. The first page greets you and offers six start cards. Ctrl+N starts a new chat.
+- **Similaun+D Beat, redesigned**: glass tiles with soft light in six colours, an aura that follows the beat, rings on every hit. New sounds, all made on the spot: mallet notes on a pentatonic scale, a combo jingle, a countdown, a soft beat with chords that speeds up with the game. Music and effects each have their own switch (M switches the music), and Settings › Sounds switches every sound in the app off.
 
 What stays
 Everything that made Similaun+ what it is: local models, no account, no subscription, offline after installation, a question before anything goes online, an internet log. Installation: about 15 to 35 minutes, depending on your internet connection. Similaun+ eternal-0.9 stays available in its own repository: [similaun-plus](https://github.com/Miggimoto-san/similaun-plus).
@@ -34,6 +36,8 @@ Was neu ist
 - **Neben Similaun+ installierbar**: eigener Ordner (`%LOCALAPPDATA%\Programs\SimilaunPlusD`), eigene Verknüpfung und eigener Eintrag unter Apps, eigenes Modell (`similaun-d`). Die Basismodelle werden geteilt, es wird nichts doppelt heruntergeladen.
 - **Neues Icon**: S+ in poliertem Gold auf Anthrazit.
 - **Eine neue Logo-Show**: das Logo drei Sekunden gedrückt halten. Es springt durch seine zwölf Designs wie durch Comic-Dimensionen: Rasterpunkte, leicht versetzt gedruckte Farben, Speedlines, Lautmalereien und ein kurzer Glitch zwischen den Dimensionen, dazu ein leiser Lo-Fi-Beat, der live erzeugt wird (keine Aufnahme, nichts wird geladen). Esc beendet sie, M schaltet die Musik aus.
+- **Eine ruhigere, klarere Oberfläche**: von Grund auf neu gebaut, mit ruhigen Flächen, einem Goldton und klaren Gruppen. Oben "New chat", eine Chat-Suche (Strg+K) und Chats nach Tagen sortiert. Unten vier beschriftete Knöpfe: About me, Google, Internet und Settings. Die Einstellungen sind gruppiert wie am Handy. Die Startseite begrüßt dich und bietet sechs Startkarten. Strg+N startet einen neuen Chat.
+- **Similaun+D Beat, neu gestaltet**: Glas-Kacheln mit weichem Licht in sechs Farben, eine Aura, die dem Beat folgt, und Ringe bei jedem Treffer. Neue Klänge, alle vor Ort erzeugt: Marimba-Töne in einer Pentatonik, ein Kombo-Jingle, ein Countdown, ein sanfter Beat mit Akkorden, der mit dem Spiel schneller wird. Musik und Effekte haben je einen eigenen Schalter (M schaltet die Musik), und Settings › Sounds schaltet alle Klänge der App aus.
 
 Was bleibt
 Alles, was Similaun+ ausmacht: lokale Modelle, kein Konto, kein Abo, nach der Installation offline, eine Frage, bevor etwas ins Internet geht, ein Internet-Protokoll. Installation: je nach Internetverbindung etwa 15 bis 35 Minuten. Similaun+ eternal-0.9 bleibt in seinem eigenen Repository verfügbar: [similaun-plus](https://github.com/Miggimoto-san/similaun-plus).
@@ -52,6 +56,8 @@ Novità
 - **Si installa accanto a Similaun+**: cartella propria (`%LOCALAPPDATA%\Programs\SimilaunPlusD`), collegamento e voce in App propri, modello proprio (`similaun-d`). I modelli di base sono condivisi: niente viene scaricato due volte.
 - **Nuova icona**: S+ in oro lucido su antracite.
 - **Un nuovo show del logo**: tieni premuto il logo per tre secondi. Il logo salta tra i suoi dodici design come tra dimensioni a fumetti: retini, colori stampati leggermente sfalsati, linee cinetiche, onomatopee e un breve glitch tra le dimensioni, con un beat lo-fi a basso volume generato al momento (nessuna registrazione, nulla viene scaricato). Esc lo chiude, M spegne la musica.
+- **Un'interfaccia più calma e chiara**: ricostruita da zero, con superfici calme, un solo accento oro e gruppi chiari. In alto "New chat", una ricerca nelle chat (Ctrl+K) e le chat ordinate per giorno. In basso quattro pulsanti con nome: About me, Google, Internet e Settings. Le impostazioni sono raggruppate come sul telefono. La prima pagina ti saluta e offre sei schede per iniziare. Ctrl+N avvia una nuova chat.
+- **Similaun+D Beat, ridisegnato**: tessere di vetro con luce morbida in sei colori, un'aura che segue il ritmo e anelli a ogni colpo. Nuovi suoni, tutti creati sul momento: note di marimba su una scala pentatonica, un jingle per le combo, un conto alla rovescia, un ritmo morbido con accordi che accelera con il gioco. Musica ed effetti hanno ciascuno il proprio interruttore (M per la musica), e Settings › Sounds spegne tutti i suoni dell'app.
 
 Cosa resta
 Tutto ciò che rende Similaun+ quello che è: modelli locali, nessun account, nessun abbonamento, offline dopo l'installazione, una domanda prima che qualcosa vada online, un registro internet. Installazione: circa da 15 a 35 minuti, a seconda della connessione. Similaun+ eternal-0.9 resta disponibile nel suo repository: [similaun-plus](https://github.com/Miggimoto-san/similaun-plus).
