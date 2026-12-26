@@ -22,6 +22,8 @@ The first version, Similaun+ eternal-0.9, stays available in its own repository 
 - **A friendlier clown**: softer colours, a warm smile, the same high fives.
 - **Twelve logo designs**: the logo still turns to jelly when you click it. At every start, and at every third click, it changes its colours: the original rainbow, gold and anthracite, two colours, four colours, greyscale, ice, alpenglow and more.
 - **A new logo show**: hold the logo for three seconds and it jumps through its twelve designs like comic dimensions, with a quiet lo-fi beat made on the spot (M mutes it).
+- **A cleaner, calmer interface**: rebuilt from scratch with calm surfaces, one gold accent and clear groups. "New chat" at the top, a chat search (Ctrl+K) and chats grouped by day. Four labelled buttons at the bottom: About me, Google, Internet and Settings. Settings is grouped like a phone's settings app. The first page greets you and offers six start cards. Ctrl+N starts a new chat.
+- **Similaun+D Beat, redesigned**: glass tiles with soft light in six colours, an aura that follows the beat, rings on every hit. New sounds, all made on the spot: mallet notes on a pentatonic scale, a combo jingle, a countdown, a soft beat with chords that speeds up with the game. Music and effects each have their own switch (M switches the music), and Settings › Sounds switches every sound in the app off.
 - **Side by side**: Similaun+ and Similaun+D can be installed at the same time. Nothing is downloaded twice.
 
 ## Features
