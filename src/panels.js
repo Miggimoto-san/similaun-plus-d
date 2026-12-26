@@ -59,7 +59,7 @@ function renderFiles(){
     const x=btn('x','','',()=>{pending.splice(i,1);renderFiles()});x.setAttribute('aria-label','Remove '+f.name);c.append(x);box.append(c)});
   if(reading)box.append(el('span','chip','Reading file…'));
   const pics=pending.filter(f=>f.pic).length;
-  $('input').placeholder=pics&&pics===pending.length?'Ask about '+(pics>1?'these pictures':'this picture')+', or say what to change in it':pending.length?'What should Similaun+D do with '+(pending.length>1?'these files?':'this file?'):current?.messages.at(-1)?.pics?'Say what to change in the picture, or write something new':'Write a message, paste a text or drop a file';
+  $('input').placeholder=pics&&pics===pending.length?'Ask about '+(pics>1?'these pictures':'this picture')+', or say what to change in it':pending.length?'What should Similaun+D do with '+(pending.length>1?'these files?':'this file?'):current?.messages.at(-1)?.pics?'Say what to change in the picture, or write something new':'Ask anything, paste a text or drop a file';
   updateComposer();
 }
 function say(text){$('notice').textContent=text;clearTimeout(say.t);if(text)say.t=setTimeout(()=>$('notice').textContent='',9000)}
@@ -256,13 +256,18 @@ setInterval(()=>renderPane(true),5000);
   const entry=(sign,label,fn,hint)=>{const b=btn(sign,label,'entry',fn);if(hint)b.append(el('small','',hint));return b},away=fn=>()=>{menu.hidePopover();fn()};
   $('mgoogle').append(entry('folder','Files, mail and photos',away(()=>$('google').onclick())));
   const moving=entry('wave','Moving icons',()=>{localStorage.moving=localStorage.moving==='off'?'on':'off';moving.setAttribute('aria-checked',localStorage.moving!=='off')});moving.setAttribute('role','switch');moving.setAttribute('aria-checked',localStorage.moving!=='off');
-  const dance=entry('music','Dancing clown',()=>{localStorage.dance=localStorage.dance==='off'?'on':'off';if(localStorage.dance==='off')dancer.stop();dance.setAttribute('aria-checked',localStorage.dance!=='off')},'every few minutes');dance.setAttribute('role','switch');dance.setAttribute('aria-checked',localStorage.dance!=='off');
+  const dance=entry('spark','Dancing clown',()=>{localStorage.dance=localStorage.dance==='off'?'on':'off';if(localStorage.dance==='off')dancer.stop();dance.setAttribute('aria-checked',localStorage.dance!=='off')},'every few minutes');dance.setAttribute('role','switch');dance.setAttribute('aria-checked',localStorage.dance!=='off');
   const free=entry('chip','Free the graphics card',async()=>{
     if(busy){menu.hidePopover();say('Similaun+D is still working. Please wait for the answer first.');return}
     free.disabled=true;try{await call('/api/free',{method:'POST'});menu.hidePopover();say('The graphics card is free, for example for a game. Your next message takes a few seconds longer to start.')}catch(e){menu.hidePopover();say(e.message)}free.disabled=false});
-  $('mmore').append(entry('user','About me',away(()=>$('memory').onclick())),entry('list','Internet log',away(()=>$('netlog').onclick())),entry('author','About the author',away(()=>showAuthor())),entry('gauge','System Dashy',away(()=>showDashboard($('load').hidden))),entry('panel','Environment and outputs',away(()=>showPane($('pane').hidden))),
-    entry('save','Open my data folder',away(async()=>{try{await call('/api/folder',{method:'POST'})}catch(e){say(e.message)}}),'for backups'),entry('grid','Performance',away(()=>showPerformance()),'graphics card'),entry('info','Welcome tour',away(()=>tour.start()),'7 steps'),free,moving,dance,entry('star','Play Similaun+D',away(()=>game.open()),'1-minute game'));
-  open.onpointerdown=()=>{open.was=menu.matches(':popover-open')};open.onclick=()=>{if(open.was)menu.hidePopover();else menu.showPopover();open.was=false}; // a second click closes the menu
+  const sound=entry('music','Sounds',()=>{localStorage.sound=localStorage.sound==='off'?'on':'off';sound.setAttribute('aria-checked',localStorage.sound!=='off')},'game and logo show');sound.setAttribute('role','switch');sound.setAttribute('aria-checked',localStorage.sound!=='off');
+  // Grouped like a phone's settings app: what is yours, what concerns this computer, the fun part, and help.
+  const group=(title,...items)=>{const g=el('div','group');g.append(...items);return [el('h2','',title),g]};
+  $('mmore').append(
+    ...group('Your data',entry('user','About me',away(()=>$('memory').onclick()),'notes for writing'),entry('globe','Internet log',away(()=>$('netlog').onclick()),'what went online'),entry('save','Open my data folder',away(async()=>{try{await call('/api/folder',{method:'POST'})}catch(e){say(e.message)}}),'for backups')),
+    ...group('This computer',entry('grid','Performance',away(()=>showPerformance()),'graphics card'),free,entry('gauge','Computer load',away(()=>showDashboard($('load').hidden)),'live'),entry('panel','Chat details',away(()=>showPane($('pane').hidden)),'side panel')),
+    ...group('Fun',entry('star','Play Similaun+D Beat',away(()=>game.open()),'1 minute'),sound,dance,moving),
+    ...group('Help',entry('info','Welcome tour',away(()=>tour.start()),'7 steps'),entry('author','About the author',away(()=>showAuthor()))));  open.onpointerdown=()=>{open.was=menu.matches(':popover-open')};open.onclick=()=>{if(open.was)menu.hidePopover();else menu.showPopover();open.was=false}; // a second click closes the menu
   menu.addEventListener('toggle',e=>{const on=e.newState==='open';open.setAttribute('aria-expanded',on);if(!on)return;
     const r=open.getBoundingClientRect();menu.style.left=Math.max(12,Math.min(r.left,innerWidth-menu.offsetWidth-12))+'px';menu.style.top=Math.max(12,r.top-menu.offsetHeight-8)+'px'});
 })();
@@ -377,7 +382,7 @@ async function readDisks(){
 }
 
 // ---------- showing and hiding the dashboard ----------
-function showDashboard(on){$('load').hidden=!on;$('dash').setAttribute('aria-expanded',on);$('dash').title=on?'Close System Dashy':'Open System Dashy'}
+function showDashboard(on){$('load').hidden=!on;$('dash').setAttribute('aria-expanded',on);$('dash').title=on?'Hide the computer load':'Show load, memory and temperature of this computer'}
 $('dash').onclick=()=>showDashboard($('load').hidden);
 showDashboard(false); // always closed at the start
 

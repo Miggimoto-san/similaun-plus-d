@@ -239,7 +239,7 @@ const jelly=(()=>{
   function beat(length){
     let a;try{a=new AudioContext()}catch{return null}
     const now=a.currentTime+.05,master=a.createGain(),warm=a.createBiquadFilter();warm.type='lowpass';warm.frequency.value=5200;master.connect(warm).connect(a.destination);
-    const loud=.11,on=()=>{try{return localStorage.showSound!=='0'}catch{return true}};
+    const loud=.11,on=()=>{try{return localStorage.showSound!=='0'&&localStorage.sound!=='off'}catch{return true}};
     master.gain.setValueAtTime(0,now);master.gain.linearRampToValueAtTime(on()?loud:0,now+.5);master.gain.setValueAtTime(on()?loud:0,now+length-1.2);master.gain.linearRampToValueAtTime(0,now+length);
     const noise=a.createBuffer(1,a.sampleRate,a.sampleRate),nd=noise.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
     const hit=(at,f,type,gain,dur,q=1)=>{const s=a.createBufferSource(),b=a.createBiquadFilter(),g=a.createGain();s.buffer=noise;b.type=type;b.frequency.value=f;b.Q.value=q;
@@ -358,26 +358,66 @@ const jelly=(()=>{
 })();
 
 // ---------- Similaun+D Beat: one minute, click the colour that lights up before the next one does ----------
+// Everything you hear is made on the spot with Web Audio, nothing is loaded. Music and effects have their own switches
+// (top right, or M for the music); Settings › Sounds switches both off for the whole app.
 const game=(()=>{
-  const COLORS=['#ff3b47','#ff9a1f','#ffe81f','#2bd45a','#3d8bff','#b45cff'],NAMES=['Red','Orange','Yellow','Green','Blue','Violet'],NOTES=[523,587,659,784,880,1047],KEYS='123456',ROWS='qweasd',LEN=60000;
+  const COLORS=['#ff4d5a','#ff9f2e','#ffd93b','#33d17a','#4a90ff','#b46cff'],NAMES=['Red','Orange','Yellow','Green','Blue','Violet'],KEYS='123456',ROWS='qweasd',LEN=60000;
+  const NOTES=[523.25,587.33,659.25,783.99,880,1046.5]; // a pentatonic scale: any order of hits sounds like a melody
+  const CHORDS=[[45,57,60,64,67],[41,53,57,60,64],[48,55,60,64,67],[43,55,59,62,67]]; // Am7 · Fmaj7 · C · G, played softly
   // From 75 to about 160 beats a minute. Even at the end a colour lights up less than three times a second, which keeps it safe for people who react to flashing light.
   const gap=t=>800-425*Math.min(1,t/LEN);
-  let root=null,pads=[],card,bar,shown={},audio=null,s=null,timers=[];
+  let root=null,pads=[],card,bar,shown={},s=null,timers=[],A=null;
   const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
-  function tone(f,ms,type='square',vol=.06,slide=1){
-    if(!audio||localStorage.sound==='off')return;const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime,end=t+ms/1000;
-    o.type=type;o.frequency.setValueAtTime(f,t);if(slide!==1)o.frequency.exponentialRampToValueAtTime(f*slide,end);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,end);o.connect(g).connect(audio.destination);o.start(t);o.stop(end+.02)}
-  // A synthesized, manga-style "jippieh!": three sung syllables (ji · pii · eh) through vowel filters, then sparkles. No recording, made on the spot.
+  const allowed=()=>localStorage.sound!=='off';
+  const fxOn=()=>allowed()&&localStorage.gameFx!=='off',musicOn=()=>allowed()&&localStorage.gameMusic!=='off';
+  const hz=m=>440*Math.pow(2,(m-69)/12);
+  // One small mixer: effects and music on their own buses, a gentle compressor, so nothing ever gets loud.
+  function audio(){
+    if(A)return A;let c;try{c=new AudioContext()}catch{return null}
+    const comp=c.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;comp.connect(c.destination);
+    const out=c.createGain();out.gain.value=.9;out.connect(comp);
+    const fx=c.createGain(),music=c.createGain();fx.gain.value=fxOn()?1:0;music.gain.value=musicOn()?.55:0;fx.connect(out);music.connect(out);
+    const noise=c.createBuffer(1,c.sampleRate,c.sampleRate),d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    return A={c,fx,music,noise}}
+  function mix(){if(!A)return;const t=A.c.currentTime;A.fx.gain.setTargetAtTime(fxOn()?1:0,t,.05);A.music.gain.setTargetAtTime(musicOn()?.55:0,t,.15)}
+  // A tone with a soft attack and decay. Partials make it sound like a mallet instead of a beep.
+  function tone(f,ms,{type='sine',vol=.12,slide=1,bus='fx',at=0,partials=[]}={}){
+    if(!A)return;const c=A.c,t=c.currentTime+at,end=t+ms/1000,g=c.createGain();
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,end);g.connect(A[bus]);
+    for(const [mul,amp] of [[1,1],...partials]){const o=c.createOscillator(),og=c.createGain();o.type=type;o.frequency.setValueAtTime(f*mul,t);if(slide!==1)o.frequency.exponentialRampToValueAtTime(f*mul*slide,end);og.gain.value=amp;o.connect(og).connect(g);o.start(t);o.stop(end+.02)}}
+  function hiss(ms,{f=6000,type='highpass',vol=.06,bus='fx',at=0,q=.7}={}){
+    if(!A)return;const c=A.c,t=c.currentTime+at,src=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();src.buffer=A.noise;b.type=type;b.frequency.value=f;b.Q.value=q;
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+ms/1000);src.connect(b).connect(g).connect(A[bus]);src.start(t,Math.random()*.5,ms/1000+.05)}
+  const mallet=(f,vol=.13,at=0)=>tone(f,420,{vol,at,partials:[[4.01,.18],[9.2,.05]]});
+  const sfx={
+    hit:i=>mallet(NOTES[i]),
+    combo:i=>[1,1.25,1.5,2].forEach((m,k)=>mallet(NOTES[i]*m,.08,k*.06)),
+    wrong:()=>{tone(220,260,{type:'triangle',vol:.12,slide:.55});hiss(120,{f:900,type:'bandpass',vol:.05})},
+    miss:()=>tone(150,180,{type:'sine',vol:.08,slide:.7}),
+    whoosh:()=>hiss(260,{f:2400,type:'bandpass',vol:.035,q:1.2}),
+    tick:n=>{mallet(n>1?660:990,.1);hiss(40,{vol:.03})},
+    start:()=>{[0,4,7,12].forEach((s,k)=>mallet(hz(72+s),.07,k*.05));hiss(400,{f:3000,type:'bandpass',vol:.04,q:.5})},
+    end:record=>{const seq=record?[0,4,7,12,16,19,24]:[0,4,7,12];seq.forEach((s,k)=>mallet(hz(67+s),.1,k*.09));later(()=>CHORDS[2].forEach(m=>tone(hz(m+12),1400,{type:'triangle',vol:.025,bus:'fx'})),seq.length*90)},
+    sparkle:()=>[1568,2093,2637,3136,3951].forEach((f,k)=>tone(f,140,{vol:.04,at:k*.06}))};
+  // The music follows the game: every beat brings a soft kick or hi-hat, every eight beats a new chord. When the beat speeds up, so does the music.
+  function groove(n){
+    if(!A)return;const c=A.c,t=c.currentTime;
+    if(n%2===0){const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(45,t+.16);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.0001,t+.32);o.connect(g).connect(A.music);o.start(t);o.stop(t+.35)}
+    else hiss(90,{f:2200,type:'bandpass',vol:.12,bus:'music',q:.9}); // a brushed snare
+    hiss(30,{f:8000,vol:.05,bus:'music'});
+    if(n%8===0){const ch=CHORDS[(n/8)%CHORDS.length],len=gap(s?performance.now()-s.start:0)*8/1000;
+      for(const m of ch){const o=c.createOscillator(),o2=c.createOscillator(),lp=c.createBiquadFilter(),g=c.createGain();o.type='triangle';o2.type='sine';o.frequency.value=o2.frequency.value=hz(m);o2.detune.value=7;lp.type='lowpass';lp.frequency.value=1400;
+        g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.035,t+.12);g.gain.setTargetAtTime(.0001,t+len-.15,.2);o.connect(lp);o2.connect(lp);lp.connect(g).connect(A.music);o.start(t);o2.start(t);o.stop(t+len+.8);o2.stop(t+len+.8)}}}
+  // A synthesized, manga-style "jippieh!": three sung syllables (ji · pii · eh) through vowel filters, then sparkles.
   function jippie(){
-    if(!audio||localStorage.sound==='off')return;const t0=audio.currentTime+.02;
+    if(!A)return;const c=A.c,t0=c.currentTime+.02;
     const I=[[320,5,3],[2700,8,2.4],[3400,9,1.4]],E=[[560,5,3],[2000,8,2],[2800,9,1.2]];
-    const sing=(at,dur,f0,f1,F)=>{const o=audio.createOscillator(),vib=audio.createOscillator(),vg=audio.createGain(),g=audio.createGain(),a=t0+at,b=a+dur;
+    const sing=(at,dur,f0,f1,F)=>{const o=c.createOscillator(),vib=c.createOscillator(),vg=c.createGain(),g=c.createGain(),a=t0+at,b=a+dur;
       o.type='sawtooth';o.frequency.setValueAtTime(f0,a);o.frequency.exponentialRampToValueAtTime(f1,b);vib.frequency.value=8;vg.gain.value=f0*.035;vib.connect(vg).connect(o.frequency);
       g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(.09,a+.02);g.gain.setValueAtTime(.09,b-.04);g.gain.exponentialRampToValueAtTime(.0001,b);
-      for(const [fr,q,amp] of F){const bp=audio.createBiquadFilter(),ga=audio.createGain();bp.type='bandpass';bp.frequency.value=fr;bp.Q.value=q;ga.gain.value=amp;o.connect(bp).connect(ga).connect(g)}
-      g.connect(audio.destination);o.start(a);o.stop(b+.05);vib.start(a);vib.stop(b+.05)};
-    sing(0,.09,760,820,I);sing(.12,.26,880,1320,I);sing(.4,.32,1320,760,E);
-    [1568,2093,2637,3136].forEach((f,k)=>later(()=>tone(f,90,'sine',.05),760+k*70))}
+      for(const [fr,q,amp] of F){const bp=c.createBiquadFilter(),ga=c.createGain();bp.type='bandpass';bp.frequency.value=fr;bp.Q.value=q;ga.gain.value=amp;o.connect(bp).connect(ga).connect(g)}
+      g.connect(A.fx);o.start(a);o.stop(b+.05);vib.start(a);vib.stop(b+.05)};
+    sing(0,.09,760,820,I);sing(.12,.26,880,1320,I);sing(.4,.32,1320,760,E);later(sfx.sparkle,740)}
   // The clown flies to every colour that lights up and answers each click with a move: thumbs up, a spin, a dance,
   // or thumbs down and a shaken head. Every 15th hit he does a flip and cheers.
   const buddy=(()=>{
@@ -409,25 +449,28 @@ const game=(()=>{
     function drop(){clearInterval(tick);box=img=null;x=0}
     return{make,to,good,bad,reset,drop,get el(){return box}};
   })();
-  const label=(name,value)=>{const e=el('span',name);e.append(name==='mult'?'×':'',shown[name]=el('b','',value),' '+{score:'points',mult:'',time:'s'}[name]);return e};
+  const label=(name,value)=>{const e=el('span',name);e.append(name==='mult'?'×':'',shown[name]=el('b','',value),' '+{score:'points',mult:'combo',time:'s'}[name]);return e};
+  function switchBtn(text,sign,key){const b=icon(el('button','',text),sign);b.type='button';const mark=()=>{const on=localStorage[key]!=='off'&&allowed();b.setAttribute('aria-pressed',on);b.title=text+(on?' on':' off')+(key==='gameMusic'?' (M)':'')};
+    b.onclick=()=>{if(!allowed()){localStorage.sound='on';localStorage[key]='on'}else localStorage[key]=localStorage[key]==='off'?'on':'off';root.querySelectorAll('.corner button[aria-pressed]').forEach(x=>x.mark());mix()};b.mark=mark;mark();return b}
   function open(){
     if(root)return;root=el('div','game');root.setAttribute('role','dialog');root.setAttribute('aria-label','Similaun+D Beat');
     const top=el('div','top');top.append(label('score','0'),label('mult','1'),label('time','60'));bar=el('div','bar');bar.append(el('i'));
     const grid=el('div','pads');pads=COLORS.map((c,i)=>{const p=el('button','pad');p.type='button';p.style.setProperty('--c',c);p.setAttribute('aria-label',NAMES[i]+', key '+KEYS[i]);p.append(el('span','',KEYS[i]));
       p.onpointerdown=e=>{e.preventDefault();press(i)};grid.append(p);return p});
-    const corner=el('div','corner'),sound=el('button','',''),quit=el('button','','Close');const mark=()=>sound.textContent=localStorage.sound==='off'?'Sound off':'Sound on';mark();
-    sound.onclick=()=>{localStorage.sound=localStorage.sound==='off'?'on':'off';mark()};quit.onclick=close;corner.append(sound,quit);
-    card=el('div','card');buddy.make();root.append(top,bar,grid,buddy.el,corner,card);document.body.append(root);requestAnimationFrame(()=>buddy.to(1,1));
+    const corner=el('div','corner'),quit=icon(el('button','','Close'),'x');quit.type='button';quit.onclick=close;
+    corner.append(switchBtn('Music','music','gameMusic'),switchBtn('Effects','wave','gameFx'),quit);
+    card=el('div','card');buddy.make();root.append(el('div','aura'),el('div','dots'),top,bar,grid,buddy.el,corner,card);document.body.append(root);requestAnimationFrame(()=>buddy.to(1,1));
     document.addEventListener('keydown',key);document.addEventListener('visibilitychange',away);welcome()}
   function show(...parts){card.replaceChildren(el('div'));card.firstChild.append(...parts);card.hidden=false}
   function buttons(...list){const r=el('div','buttons');for(const [text,fn,main] of list){const b=el('button',main?'main':'',text);b.type='button';b.onclick=fn;r.append(b)}return r}
+  function keysHint(){const k=el('div','keys');k.append('Keys',...[...KEYS].map(c=>el('kbd','',c)),'· M music · Esc');return k}
   function welcome(){const best=+localStorage.gameBest||0;
     const mascot=el('img','mascot');mascot.src=clown.url('thumbs');mascot.alt='';
-    show(mascot,el('h2','','Similaun+D Beat'),el('p','','A colour lights up with the beat and the clown jumps onto it. Click it, or press its key 1 to 6, before the next one lights up. The faster you are, the more points; hits in a row multiply them. Every 15th hit: a flip!'),el('p','','One minute. The beat gets faster.'+(best?' Your record: '+best.toLocaleString()+' points.':'')),buttons(['Start',start,1],['Close',close]));card.querySelector('.main').focus()}
+    show(mascot,el('h2','','Similaun+D Beat'),el('p','','A colour lights up with the beat and the clown jumps onto it. Tap it before the next one lights up. Fast taps score more, hits in a row multiply your points, every 15th hit earns a flip.'),el('p','','One minute. The beat gets faster.'+(best?' Your record: '+best.toLocaleString()+' points.':'')),keysHint(),buttons(['Start',start,1],['Close',close]));card.querySelector('.main').focus()}
   function start(){
-    if(!audio)try{audio=new AudioContext()}catch{}audio?.resume?.();
+    audio();A?.c.resume?.();mix();
     s={run:false,score:0,combo:0,best:0,hits:0,miss:0,wrong:0,lit:-1,got:true,next:0,beats:0};buddy.reset();paint(0);pads.forEach(p=>p.className='pad');
-    let n=3;const count=()=>{if(!s)return;if(!n){card.hidden=true;s.run=true;s.start=performance.now();requestAnimationFrame(loop);return}show(el('div','count',String(n)));tone(n>1?440:880,120,'square',.05);n--;later(count,700)};count()}
+    let n=3;const count=()=>{if(!s)return;if(!n){card.hidden=true;s.run=true;s.start=performance.now();sfx.start();requestAnimationFrame(loop);return}show(el('div','count',String(n)));sfx.tick(n);n--;later(count,700)};count()}
   function paint(t){shown.score.textContent=s.score.toLocaleString();shown.mult.textContent=mult();shown.time.textContent=Math.max(0,Math.ceil((LEN-t)/1000));bar.firstChild.style.transform='scaleX('+Math.max(0,1-t/LEN)+')'}
   const mult=()=>Math.min(8,1+Math.floor(s.combo/5));
   function loop(now){
@@ -438,45 +481,50 @@ const game=(()=>{
   function beat(t){
     let i;do i=Math.floor(Math.random()*6);while(i===s.lit);
     pads.forEach(p=>p.classList.remove('lit'));s.lit=i;s.got=false;s.at=t;s.next=t+gap(t);s.beats++;restart(pads[i],'lit');buddy.to(i,Math.min(320,gap(t)*.6));
-    const g=root.querySelector('.pads');g.classList.add('beat');later(()=>g.classList.remove('beat'),110);tone(s.beats%4===1?160:120,45,'triangle',.08)}
+    const g=root.querySelector('.pads');g.classList.add('beat');later(()=>g.classList.remove('beat'),110);
+    const aura=root.querySelector('.aura');aura.style.setProperty('--a1',COLORS[i]);aura.style.setProperty('--a2',COLORS[(i+2)%6]);aura.style.setProperty('--a3',COLORS[(i+4)%6]);
+    groove(s.beats-1);if(s.beats%3===0)sfx.whoosh()}
   function restart(e,cls){e.classList.remove(cls);void e.offsetWidth;e.classList.add(cls)}
-  function pop(i,text,color){const r=pads[i].getBoundingClientRect(),p=el('div','pop',text);p.style.left=r.left+r.width/2+'px';p.style.top=r.top+r.height/2+'px';p.style.color=color;root.append(p);later(()=>p.remove(),800)}
+  function at(i){const r=pads[i].getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+  function pop(i,text,color){const [x,y]=at(i),p=el('div','pop',text);p.style.left=x+'px';p.style.top=y+'px';p.style.color=color;root.append(p);later(()=>p.remove(),800)}
+  function ring(i){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const [x,y]=at(i),r=el('div','ring');r.style.left=x+'px';r.style.top=y+'px';r.style.setProperty('--c',COLORS[i]);root.append(r);later(()=>r.remove(),600)}
   function press(i){
     if(!s||!s.run)return;const t=performance.now()-s.start;
     if(i===s.lit&&!s.got){
       s.got=true;s.hits++;const before=mult();s.combo++;s.best=Math.max(s.best,s.combo);
       const quick=Math.max(0,1-(t-s.at)/gap(s.at)),points=Math.round((100+150*quick)*mult());s.score+=points;
-      pads[i].classList.remove('lit');restart(pads[i],'hit');tone(NOTES[i],150,'square',.06,1.02);pop(i,'+'+points,'#fff');buddy.good();
-      if(mult()>before){later(()=>pop(i,'×'+mult(),'#ffe81f'),180);tone(NOTES[i]*2,220,'square',.04,1.5)}}
-    else{s.wrong++;s.combo=0;s.score=Math.max(0,s.score-50);restart(pads[i],'wrong');tone(140,220,'sawtooth',.05,.5);pop(i,'−50','#ff8a8a');buddy.bad()}
+      pads[i].classList.remove('lit');restart(pads[i],'hit');ring(i);sfx.hit(i);pop(i,'+'+points,'#fff');buddy.good();
+      if(mult()>before){later(()=>pop(i,'×'+mult(),'#fbe7b0'),180);sfx.combo(i);restart(root.querySelector('.top .mult'),'up')}}
+    else{s.wrong++;s.combo=0;s.score=Math.max(0,s.score-50);restart(pads[i],'wrong');sfx.wrong();pop(i,'−50','#ff9a9a');buddy.bad()}
     paint(t)}
-  function missed(){s.miss++;s.combo=0;const i=s.lit;pads[i].classList.remove('lit');pop(i,'missed','#9aa0b8');tone(90,160,'triangle',.07,.6);buddy.bad()}
+  function missed(){s.miss++;s.combo=0;const i=s.lit;pads[i].classList.remove('lit');pop(i,'missed','#a7a4ae');sfx.miss();buddy.bad()}
   function finish(){
     s.run=false;pads.forEach(p=>p.classList.remove('lit'));const best=+localStorage.gameBest||0,record=s.score>best;if(record)localStorage.gameBest=s.score;
     const share=s.beats?Math.round(100*s.hits/s.beats):0;
-    show(el('h2','',record?'New record!':'Time!'),el('p','',s.score.toLocaleString()+' points'),el('p','',s.hits+' of '+s.beats+' colours caught ('+share+' %), '+s.best+' in a row, '+s.wrong+' wrong clicks.'),
+    show(el('h2','',record?'New record!':'Time!'),el('div','big',s.score.toLocaleString()+' points'),el('p','',s.hits+' of '+s.beats+' colours caught ('+share+' %), '+s.best+' in a row, '+s.wrong+' wrong taps.'),
       el('p','',record?(best?'Your old record was '+best.toLocaleString()+'.':'Your first record.'):'Your record: '+best.toLocaleString()+' points.'),buttons(['Play again',start,1],['Close',close]));
-    card.querySelector('.main').focus();[523,659,784,1047].forEach((f,k)=>later(()=>tone(f,180,'square',.05),k*110));
+    card.querySelector('.main').focus();sfx.end(record);
     if(record&&best)later(()=>jelly.show(),900)} // a beaten record earns the big show
   function key(e){
     if(document.querySelector('canvas.show'))return;
     if(e.key==='Escape'){e.preventDefault();close();return}
+    if((e.key==='m'||e.key==='M')&&!e.ctrlKey){e.preventDefault();root.querySelector('.corner button').click();return}
     const i=Math.max(KEYS.indexOf(e.key),ROWS.indexOf(e.key.toLowerCase()));if(i>=0&&e.key.length===1&&s?.run){e.preventDefault();press(i)}}
   function away(){if(document.hidden&&s?.run){s.run=false;s.paused=performance.now()-s.start;show(el('h2','','Paused'),buttons(['Continue',()=>{card.hidden=true;s.start=performance.now()-s.paused;s.run=true;requestAnimationFrame(loop)},1],['Close',close]))}}
-  function close(){timers.forEach(clearTimeout);timers=[];s=null;buddy.drop();root?.remove();root=null;document.removeEventListener('keydown',key);document.removeEventListener('visibilitychange',away);audio?.close?.();audio=null;input.focus()}
+  function close(){timers.forEach(clearTimeout);timers=[];s=null;buddy.drop();root?.remove();root=null;document.removeEventListener('keydown',key);document.removeEventListener('visibilitychange',away);A?.c.close?.();A=null;$('input')?.focus()}
   return{open,close};
 })();
 
 // ---------- the welcome tour: on the first start the clown shows the seven most important places ----------
 const tour=(()=>{
   const STEPS=[
-    ['new','New job to be done','Starts a fresh chat. Your earlier chats stay in the list below.','hop','wave'],
+    ['new','New chat','Starts a fresh chat. Your earlier chats stay in the list below, grouped by day. Search them with Ctrl+K.','hop','wave'],
     ['box','Your message','Write or paste a text here. Drop a picture or a Word, PDF or Excel file onto it, or use Add file.','peek','thumbs'],
     ['web','Web','Off: everything stays on this computer. On: Similaun+D may also search the internet for this chat.','spin','wave'],
     ['pict','Picture','Switch it on and describe a picture, or add a picture and say what to change.','wiggle','thumbs'],
     ['mode','Fast or Careful','Fast answers at once. Careful thinks first: slower, but better with long or tricky texts.','dash','wave'],
-    ['memory','About me','A few notes about you, your job and your style. Similaun+D uses them when it writes for you.','bow','thumbs'],
-    ['settings','Settings','Look, text size, performance for your graphics card, Google, and this tour again.','jump','thumbs']];
+    ['memory','About me','A few notes about you, your job and your style. Similaun+D uses them when it writes for you. Next to it: Google and the internet log.','bow','thumbs'],
+    ['settings','Settings','Look, text size, Google, performance, sounds, the little game and this tour again.','jump','thumbs']];
   let root,i=0,timer;
   function place(){
     const [id,title,text,move,pose]=STEPS[i][0]==='pict'&&canPaint===false?['nopaint','Pictures','This computer is not powerful enough to make pictures in Similaun+D. Everything else works as usual.','wiggle','thumbs']:STEPS[i],target=$(id);if(!target||!target.getClientRects().length){next(1);return}

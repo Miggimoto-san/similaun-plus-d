@@ -7,9 +7,9 @@
 <link rel="icon" type="image/png" href="/icon.png?v=s-plus-2">
 <script>/* before anything is drawn, so a fixed look never flickers */if(/^(light|dark)$/.test(localStorage.look))document.documentElement.dataset.look=localStorage.look</script>
 <style>
-:root{--bg:#fbfcfc;--side:#eef3f3;--panel:#fff;--ink:#16292b;--soft:#556a6c;--line:#d5dfdf;--accent:#0b6e69;--on:#fff;--tint:#dcefed;--bad:#a8321f;--hot:#d3212c}
-@media (prefers-color-scheme:dark){:root:not([data-look=light]){--bg:#12191a;--side:#0d1314;--panel:#1a2324;--ink:#e6eeee;--soft:#9bb0b1;--line:#2c393a;--accent:#5cc4bb;--on:#06211f;--tint:#19393a;--bad:#f09a86;--hot:#ff5a5f}}
-:root[data-look=dark]{--bg:#12191a;--side:#0d1314;--panel:#1a2324;--ink:#e6eeee;--soft:#9bb0b1;--line:#2c393a;--accent:#5cc4bb;--on:#06211f;--tint:#19393a;--bad:#f09a86;--hot:#ff5a5f}
+:root{--bg:#f5f5f7;--side:#ececf0;--panel:#fff;--ink:#1c1c1e;--soft:#6b6b73;--line:#dedee3;--accent:#8c6517;--on:#fff;--tint:#f4ecdb;--bad:#b3261e;--hot:#d3212c}
+@media (prefers-color-scheme:dark){:root:not([data-look=light]){--bg:#0e0f12;--side:#15161a;--panel:#1c1d22;--ink:#f2f2f4;--soft:#9c9ca6;--line:#2b2c33;--accent:#e3be66;--on:#1d1505;--tint:#2c2618;--bad:#f2a091;--hot:#ff5a5f}}
+:root[data-look=dark]{--bg:#0e0f12;--side:#15161a;--panel:#1c1d22;--ink:#f2f2f4;--soft:#9c9ca6;--line:#2b2c33;--accent:#e3be66;--on:#1d1505;--tint:#2c2618;--bad:#f2a091;--hot:#ff5a5f}
 *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 :root{color-scheme:light dark}:root[data-look=light]{color-scheme:light}:root[data-look=dark]{color-scheme:dark}
 body{margin:0;height:100vh;display:flex;background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI Variable Text","Segoe UI",sans-serif}
@@ -78,22 +78,54 @@ aside{width:clamp(240px,var(--side-width,304px),max(240px,100vw - 440px));flex:n
 .entry{display:flex;align-items:center;width:100%;padding:7px 8px;border-radius:8px;text-align:left;font-size:14px}.entry:hover{background:var(--tint)}.entry small{margin-left:auto;padding-left:10px;color:var(--soft);font-size:12px}
 .entry[role=switch]::after{content:"";margin-left:auto;width:36px;height:20px;border-radius:10px;flex:none;background:radial-gradient(circle 7px at 10px 50%,var(--panel) 95%,transparent) var(--soft);transition:background-position .18s,background-color .18s}.entry[role=switch][aria-checked=true]::after{background-color:var(--accent);background-position:16px 0;background-repeat:no-repeat}
 :root[data-size=small]{--size:.9}:root[data-size=large]{--size:1.2}#thread{zoom:var(--size,1)}#input{font-size:calc(1em*var(--size,1))}
-/* Similaun+D Beat, the little game */
-.game{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;background:radial-gradient(circle at 50% 46%,#221a3d,#07070d 72%);color:#fff;font-family:Consolas,"Cascadia Mono",monospace;user-select:none;-webkit-user-select:none;animation:menu .25s ease-out}
-.game .top{display:flex;gap:clamp(14px,3vw,34px);align-items:baseline;font-size:clamp(14px,2.2vh,21px);letter-spacing:.08em;color:#cfd3e6}.game .top b{font-size:1.55em;color:#fff}.game .top .mult b{color:#ffe81f}
-.game .bar{width:min(660px,80vw);height:8px;border-radius:4px;background:#ffffff1c;overflow:hidden}.game .bar i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#ff3b47,#ff9a1f,#ffe81f,#2bd45a,#3d8bff,#b45cff);transform-origin:left}
-.game .pads{--pad:min(22vw,27vh);display:grid;grid-template-columns:repeat(3,var(--pad));gap:calc(var(--pad)*.13);padding:calc(var(--pad)*.1);border-radius:30px;border:3px solid #ffffff12;transition:border-color .12s}.game .pads.beat{border-color:#ffffff3a}
-.game .pad{width:var(--pad);height:var(--pad);border:0;border-radius:22%;padding:0;position:relative;cursor:pointer;background-color:var(--c);background-image:repeating-conic-gradient(#0000002a 0 25%,#0000 0 50%);background-size:14px 14px;opacity:.2;transition:opacity .07s,transform .07s,box-shadow .07s}
-.game .pad:hover{opacity:.3}.game .pad.lit{opacity:1;transform:scale(1.07);box-shadow:0 0 0 4px #ffffffa0,0 0 calc(var(--pad)*.4) var(--c)}
-.game .pad.hit{animation:hit .38s ease-out}@keyframes hit{0%{opacity:1;transform:scale(1.18) rotate(-4deg)}60%{transform:scale(.94) rotate(2deg)}100%{opacity:.2;transform:none}}
-.game .pad.wrong{animation:wrong .32s}@keyframes wrong{20%{transform:translateX(-10px)}50%{transform:translateX(9px)}80%{transform:translateX(-5px)}}
-.game .pad span{position:absolute;left:12%;top:9%;font-size:calc(var(--pad)*.13);font-weight:700;color:#00000070}
-.game .pop{position:fixed;z-index:46;pointer-events:none;font-weight:700;font-size:clamp(18px,3vh,30px);text-shadow:0 3px 0 #000;transform:translate(-50%,-50%);animation:pop .75s ease-out forwards}@keyframes pop{to{transform:translate(-50%,-130%) scale(1.35);opacity:0}}
-.game .card{position:absolute;inset:0;display:grid;place-items:center;background:#07070dd8;text-align:center}.game .card>div{max-width:540px;padding:0 24px}
-.game h2{font-size:clamp(30px,7vh,64px);margin:0 0 12px;letter-spacing:.06em;background:linear-gradient(90deg,#ff3b47,#ff9a1f,#ffe81f,#2bd45a,#3d8bff,#b45cff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.game p{color:#cfd3e6;line-height:1.55;margin:6px 0}.game .count{font-size:min(32vh,210px);font-weight:700;color:#fff;animation:count .7s ease-out}@keyframes count{from{transform:scale(2.2);opacity:0}}
-.game .buttons{display:flex;gap:10px;justify-content:center;margin-top:20px}.game .buttons button{font:inherit;font-size:17px;padding:10px 20px;border-radius:12px;border:1px solid #ffffff40;background:#ffffff14;color:#fff;cursor:pointer}.game .buttons .main{background:#ffe81f;border-color:#ffe81f;color:#111;font-weight:700}
-.game .corner{position:absolute;top:14px;right:16px;display:flex;gap:8px}.game .corner button{font:inherit;font-size:14px;padding:6px 12px;border-radius:10px;border:1px solid #ffffff30;background:#ffffff10;color:#fff;cursor:pointer}
+/* Similaun+D Beat, the little game: anthracite stage, glass tiles, soft light in the six colours */
+.game{--pad:min(21vw,25vh);position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.6vh;overflow:hidden;color:#f4f1ea;font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(60% 50% at 50% 115%,rgb(227 190 102/.16),transparent 70%),linear-gradient(180deg,#17181d,#0a0a0d);animation:gameIn .35s var(--ease,ease-out)}
+@keyframes gameIn{from{opacity:0;transform:scale(1.02)}}
+.game .aura{position:absolute;inset:-20%;z-index:0;pointer-events:none;filter:blur(70px);opacity:.55;background:radial-gradient(22% 26% at 20% 30%,var(--a1,#3d8bff) 0,transparent 70%),radial-gradient(24% 28% at 80% 25%,var(--a2,#b45cff) 0,transparent 70%),radial-gradient(26% 30% at 60% 85%,var(--a3,#2bd45a) 0,transparent 70%);animation:aura 18s ease-in-out infinite alternate;transition:--a1 .6s}
+@keyframes aura{to{transform:translate(4%,-3%) rotate(8deg) scale(1.08)}}
+.game .dots{position:absolute;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(rgb(255 255 255/.06) 1px,transparent 1.3px);background-size:22px 22px;mask:radial-gradient(70% 70% at 50% 50%,#000,transparent)}
+.game>*:not(.aura,.dots,.card,.gclown,.pop,.manga,.ring){position:relative;z-index:1}
+.game .top{display:flex;gap:10px;align-items:center}
+.game .top>span{display:flex;align-items:baseline;gap:6px;padding:8px 16px;border-radius:999px;background:rgb(255 255 255/.07);border:1px solid rgb(255 255 255/.12);backdrop-filter:blur(14px);font-size:clamp(12px,1.8vh,15px);letter-spacing:.06em;text-transform:uppercase;color:#bdbac4}
+.game .top b{font-size:clamp(18px,3vh,26px);font-weight:700;letter-spacing:0;color:#fff;font-variant-numeric:tabular-nums}.game .top .mult b{background:linear-gradient(180deg,#fbe7b0,#d9ab4c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.game .top .mult.up{animation:bump .35s var(--ease,ease-out)}@keyframes bump{40%{transform:scale(1.18)}}
+.game .bar{width:min(640px,78vw);height:6px;border-radius:3px;background:rgb(255 255 255/.1);overflow:hidden}.game .bar i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#d9ab4c,#fbe7b0);transform-origin:left;box-shadow:0 0 14px rgb(227 190 102/.6)}
+.game .pads{display:grid;grid-template-columns:repeat(3,var(--pad));gap:calc(var(--pad)*.12);padding:calc(var(--pad)*.12);border-radius:36px;background:rgb(255 255 255/.04);border:1px solid rgb(255 255 255/.1);backdrop-filter:blur(10px);box-shadow:0 30px 80px rgb(0 0 0/.45);transition:box-shadow .12s,border-color .12s}
+.game .pads.beat{border-color:rgb(255 255 255/.22);box-shadow:0 30px 80px rgb(0 0 0/.45),0 0 0 6px rgb(255 255 255/.03)}
+.game .pad{width:var(--pad);height:var(--pad);border:0;border-radius:28%;padding:0;position:relative;cursor:pointer;overflow:hidden;
+  background:radial-gradient(120% 90% at 30% 15%,color-mix(in srgb,var(--c) 60%,#fff) 0,var(--c) 45%,color-mix(in srgb,var(--c) 55%,#000) 100%);
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.45),inset 0 -10px 24px rgb(0 0 0/.25),0 8px 18px rgb(0 0 0/.35);opacity:.26;filter:saturate(.7);transition:opacity .08s,transform .12s var(--ease,ease-out),filter .08s,box-shadow .12s}
+.game .pad::before{content:"";position:absolute;inset:6% 10% auto;height:34%;border-radius:50%;background:linear-gradient(180deg,rgb(255 255 255/.45),transparent);pointer-events:none}
+.game .pad:hover{opacity:.4}
+.game .pad.lit{opacity:1;filter:saturate(1.1);transform:scale(1.06);box-shadow:inset 0 1px 0 rgb(255 255 255/.6),inset 0 -10px 24px rgb(0 0 0/.18),0 0 0 3px rgb(255 255 255/.85),0 0 calc(var(--pad)*.5) var(--c)}
+.game .pad.hit{animation:hit .42s var(--ease,ease-out)}@keyframes hit{0%{opacity:1;transform:scale(1.14);filter:brightness(1.5)}60%{transform:scale(.95)}100%{opacity:.26;transform:none}}
+.game .pad.wrong{animation:wrong .32s}@keyframes wrong{20%{transform:translateX(-9px)}50%{transform:translateX(8px)}80%{transform:translateX(-4px)}}
+.game .pad span{position:absolute;right:12%;bottom:9%;font-size:calc(var(--pad)*.12);font-weight:700;color:rgb(255 255 255/.75);text-shadow:0 1px 2px rgb(0 0 0/.4)}
+.game .ring{position:fixed;z-index:2;pointer-events:none;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:3px solid var(--c);animation:ring .55s ease-out forwards}@keyframes ring{to{transform:scale(22);opacity:0;border-width:1px}}
+.game .pop{position:fixed;z-index:46;pointer-events:none;font-weight:800;font-size:clamp(18px,3vh,28px);text-shadow:0 2px 10px rgb(0 0 0/.6);transform:translate(-50%,-50%);animation:pop .75s var(--ease,ease-out) forwards}@keyframes pop{to{transform:translate(-50%,-140%) scale(1.3);opacity:0}}
+.game .card{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgb(8 8 11/.55);backdrop-filter:blur(10px);text-align:center}
+.game .card>div{max-width:520px;margin:0 20px;padding:30px 32px 26px;border-radius:28px;background:rgb(30 31 37/.72);border:1px solid rgb(255 255 255/.12);box-shadow:0 30px 90px rgb(0 0 0/.55);animation:sheet .35s var(--ease,ease-out)}
+.game .card>div:has(>.count){background:none;border:0;box-shadow:none}
+.game h2{font-size:clamp(28px,5.5vh,46px);font-weight:700;margin:0 0 10px;letter-spacing:-.01em;background:linear-gradient(180deg,#fff6dc,#e3be66);-webkit-background-clip:text;background-clip:text;color:transparent}
+.game p{color:#c9c6cf;line-height:1.55;margin:6px 0;font-size:15px}.game .big{font-size:clamp(30px,6vh,52px);font-weight:700;color:#fff;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.game .count{font-size:min(30vh,200px);font-weight:700;background:linear-gradient(180deg,#fff,#e3be66);-webkit-background-clip:text;background-clip:text;color:transparent;animation:count .7s var(--ease,ease-out)}@keyframes count{from{transform:scale(1.9);opacity:0;filter:blur(8px)}}
+.game .keys{display:flex;gap:6px;justify-content:center;margin:12px 0 2px;color:#9d9aa5;font-size:12.5px}.game .keys kbd{font:600 12px "Segoe UI",sans-serif;padding:2px 7px;border-radius:6px;border:1px solid rgb(255 255 255/.2);color:#e8e4dc}
+.game .buttons{display:flex;gap:10px;justify-content:center;margin-top:20px}
+.game .buttons button{font:inherit;font-size:16px;font-weight:600;padding:11px 22px;border-radius:14px;border:1px solid rgb(255 255 255/.18);background:rgb(255 255 255/.08);color:#fff;cursor:pointer}
+.game .buttons button:hover{background:rgb(255 255 255/.14)}.game .buttons button:active{transform:scale(.97)}
+.game .buttons .main{background:linear-gradient(180deg,#f6dc94,#d4a445);border-color:transparent;color:#1d1505;box-shadow:0 8px 24px rgb(227 190 102/.3)}.game .buttons .main:hover{filter:brightness(1.06);background:linear-gradient(180deg,#f6dc94,#d4a445)}
+.game .corner{position:absolute;top:16px;right:18px;z-index:6;display:flex;gap:8px}
+.game .corner button{display:flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:600;padding:7px 13px;border-radius:999px;border:1px solid rgb(255 255 255/.16);background:rgb(255 255 255/.07);backdrop-filter:blur(12px);color:#e8e4dc;cursor:pointer}
+.game .corner button:hover{background:rgb(255 255 255/.14)}.game .corner button[aria-pressed=false]{color:#8d8a94;text-decoration:line-through;text-decoration-color:rgb(255 255 255/.35)}.game .corner button::before{margin:0}
+.game .gclown{position:fixed;left:0;top:0;z-index:3;width:calc(var(--pad,160px)*.42);margin-left:calc(var(--pad,160px)*-.21);margin-top:calc(var(--pad,160px)*-.40);pointer-events:none;will-change:transform}
+.game .gclown img{display:block;width:100%;height:auto;image-rendering:pixelated;transform-origin:50% 90%;filter:drop-shadow(0 8px 10px rgb(0 0 0/.5))}
+.game .manga{position:fixed;z-index:47;pointer-events:none;transform:translate(-50%,-50%);text-align:center;animation:manga 1.25s cubic-bezier(.2,1.6,.4,1) forwards}
+.game .manga b{display:block;font:900 clamp(30px,6vh,56px)/1 "Segoe UI Black","Arial Black",sans-serif;font-style:italic;color:#fff;-webkit-text-stroke:2px #1d1505;text-shadow:0 0 24px rgb(227 190 102/.8),4px 4px 0 #d9ab4c}
+.game .manga small{display:block;margin-top:4px;font:700 clamp(14px,2.4vh,22px) "Yu Gothic UI","Meiryo",sans-serif;color:#fbe7b0;text-shadow:0 2px 6px #000}
+@keyframes manga{0%{transform:translate(-50%,-50%) scale(.2) rotate(-14deg);opacity:0}25%{transform:translate(-50%,-50%) scale(1.15) rotate(-6deg);opacity:1}75%{transform:translate(-50%,-70%) scale(1) rotate(-4deg);opacity:1}100%{transform:translate(-50%,-90%) scale(.9) rotate(-4deg);opacity:0}}
+.game .mascot{display:block;width:92px;height:auto;margin:0 auto 8px;image-rendering:pixelated;animation:clownHop .9s steps(4) infinite}@keyframes clownHop{50%{transform:translateY(-8px) rotate(-3deg)}}
+@media (prefers-reduced-motion:reduce){.game .manga,.game .aura,.game .ring{animation:none}.game .ring{display:none}}
 .show{position:fixed;inset:0;z-index:50;width:100vw;height:100vh;image-rendering:pixelated;cursor:pointer}
 #files{display:flex;flex-wrap:wrap;gap:6px}
 #files:not(:empty){margin-bottom:8px}
@@ -275,30 +307,6 @@ textarea::placeholder{color:var(--soft)}
 #send:disabled{opacity:.45;cursor:default}
 @media (max-height:760px){.meter svg{height:26px}}
 @container (max-width:600px){#attach span{display:none}#attach::before{margin:0}#hint{display:none}.nopaint{display:none}#send{margin-left:auto;padding:6px 13px}.row{gap:6px}.row .pill{padding:3px 10px}}
-/* Play style: chunky buttons with a hard edge underneath, like cards on a table. They lift a little under the mouse and press down when clicked. */
-:root{--edge:color-mix(in srgb,var(--ink) 24%,var(--line));--deep:color-mix(in srgb,var(--accent) 52%,#000)}
-#new,#links>button,#dash,.starts button,.pill,.main,.plain,#paneBtn,#send{border:2px solid var(--line);border-radius:11px;box-shadow:0 3px 0 var(--e,var(--edge));font-weight:600;transition:transform .09s ease-out,box-shadow .09s ease-out,background .15s,border-color .15s}
-#send,.main,.pill[aria-pressed=true]{--e:var(--deep);border-color:var(--accent);text-shadow:0 1px 0 #0003;letter-spacing:.01em}
-#new:hover,#links>button:hover,#dash:hover,.starts button:hover,.pill:hover,.main:hover,.plain:hover,#paneBtn:hover,#send:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 5px 0 var(--e,var(--edge))}
-.starts button:hover,#links>button:hover,#new:hover{transform:translateY(-2px) rotate(-.8deg)}
-.starts button:nth-child(even):hover,#links>button:nth-child(even):hover{transform:translateY(-2px) rotate(.8deg)}
-#new:active,#links>button:active,#dash:active,.starts button:active,.pill:active,.main:active,.plain:active,#paneBtn:active,#send:active:not(:disabled){transform:translateY(3px);box-shadow:0 0 0 var(--e,var(--edge));transition-duration:.04s}
-#links{gap:8px 7px}#links>button{padding:6px 10px}
-.game .buttons button,.game .corner button{border-width:2px;box-shadow:0 4px 0 #0009;font-weight:700;transition:transform .08s,box-shadow .08s}.game .buttons .main{box-shadow:0 4px 0 #8a7a00}
-.game .buttons button:hover,.game .corner button:hover{transform:translateY(-2px) rotate(-1deg)}.game .buttons button:active,.game .corner button:active{transform:translateY(4px);box-shadow:none}
-@media (prefers-reduced-motion:reduce){#new,#links>button,#dash,.starts button,.pill,.main,.plain,#paneBtn,#send{transition:none}}
-
-/* The pixel clown in the game: he flies from colour to colour, answers every click with a move, and flips every 15th hit. */
-.game .gclown{position:fixed;left:0;top:0;z-index:3;width:calc(var(--pad,160px)*.42);margin-left:calc(var(--pad,160px)*-.21);margin-top:calc(var(--pad,160px)*-.40);pointer-events:none;will-change:transform}
-.game{--pad:min(22vw,27vh)}.game .gclown img{display:block;width:100%;height:auto;image-rendering:pixelated;transform-origin:50% 90%;filter:drop-shadow(0 6px 0 #0008)}
-.game .manga{position:fixed;z-index:47;pointer-events:none;transform:translate(-50%,-50%);text-align:center;animation:manga 1.25s cubic-bezier(.2,1.6,.4,1) forwards}
-.game .manga b{display:block;font:900 clamp(30px,6vh,58px)/1 "Segoe UI Black","Arial Black",sans-serif;font-style:italic;color:#fff;-webkit-text-stroke:3px #ff2e88;text-shadow:4px 4px 0 #ffe81f,8px 8px 0 #3d8bff;letter-spacing:.02em}
-.game .manga small{display:block;margin-top:4px;font:700 clamp(14px,2.4vh,22px) "Yu Gothic UI","Meiryo",sans-serif;color:#ffe81f;text-shadow:2px 2px 0 #000}
-@keyframes manga{0%{transform:translate(-50%,-50%) scale(.2) rotate(-14deg);opacity:0}25%{transform:translate(-50%,-50%) scale(1.15) rotate(-6deg);opacity:1}75%{transform:translate(-50%,-70%) scale(1) rotate(-4deg);opacity:1}100%{transform:translate(-50%,-90%) scale(.9) rotate(-4deg);opacity:0}}
-@media (prefers-reduced-motion:reduce){.game .manga{animation:none}}
-.game .mascot{display:block;width:96px;height:auto;margin:0 auto 6px;image-rendering:pixelated;animation:clownHop .9s steps(4) infinite}
-@keyframes clownHop{50%{transform:translateY(-8px) rotate(-3deg)}}
-
 /* About the author */
 .author .who{display:flex;gap:18px;align-items:center;margin-bottom:14px}.author .photo{width:96px;height:96px;border-radius:50%;object-fit:cover;flex:none;border:3px solid var(--accent);box-shadow:0 3px 0 var(--deep);background:var(--tint)}
 .author .initials{display:grid;place-items:center;font-size:32px;font-weight:700;color:var(--accent)}.author h2{font-size:22px;margin:0 0 2px}.author .headline{margin:0 0 4px;font-weight:600}
@@ -319,6 +327,91 @@ textarea::placeholder{color:var(--soft)}
 .seg [aria-checked=true]{background:var(--accent);color:var(--on);text-shadow:0 1px 0 #0003}.seg [aria-checked=true]:hover{background:var(--accent);color:var(--on)}
 .seg.off{opacity:.45}
 @container (max-width:600px){.seg button{padding:1px 7px}.sep{display:none}}
+
+/* ===== Similaun+D interface 2: calm surfaces, one gold accent, clear hierarchy, soft motion ===== */
+:root{--r:14px;--shadow:0 1px 2px rgb(0 0 0/.05),0 6px 20px rgb(0 0 0/.06);--lift:0 2px 6px rgb(0 0 0/.07),0 18px 44px rgb(0 0 0/.12);--ease:cubic-bezier(.2,.8,.2,1);--hover:color-mix(in srgb,var(--ink) 6%,transparent);--goldtext:linear-gradient(180deg,#b88a2c,#7a5612)}
+@media (prefers-color-scheme:dark){:root:not([data-look=light]){--shadow:0 1px 2px rgb(0 0 0/.35),0 8px 26px rgb(0 0 0/.3);--lift:0 2px 8px rgb(0 0 0/.4),0 22px 54px rgb(0 0 0/.5);--goldtext:linear-gradient(180deg,#fbe7b0,#d9ab4c)}}
+:root[data-look=dark]{--shadow:0 1px 2px rgb(0 0 0/.35),0 8px 26px rgb(0 0 0/.3);--lift:0 2px 8px rgb(0 0 0/.4),0 22px 54px rgb(0 0 0/.5);--goldtext:linear-gradient(180deg,#fbe7b0,#d9ab4c)}
+body{font:15px/1.6 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{transition:background-color .15s,color .15s,transform .15s var(--ease),box-shadow .15s,filter .15s}
+aside{padding:14px 12px 10px}
+.brand{background:linear-gradient(180deg,#1d1e23,#0b0b0e);border:1px solid rgb(227 190 102/.3);border-radius:16px;padding:10px 14px 8px;margin-bottom:14px;box-shadow:var(--shadow)}
+#new{display:flex;align-items:center;justify-content:center;width:100%;padding:10px 14px;border:0;border-radius:12px;background:var(--accent);color:var(--on);font-weight:600;box-shadow:var(--shadow)}
+#new:hover{filter:brightness(1.07)}#new:active{transform:scale(.98)}
+.find{display:flex;align-items:center;gap:8px;margin:10px 0 2px;padding:7px 11px;border-radius:10px;background:var(--hover);color:var(--soft);font-size:14px}
+.find::before{margin:0!important}.find input{flex:1;min-width:0;border:0;background:none;outline:0;font:inherit;color:var(--ink)}.find input::placeholder{color:var(--soft)}
+.find kbd{font:11px "Segoe UI",sans-serif;padding:1px 6px;border-radius:5px;border:1px solid var(--line);color:var(--soft)}
+#list{margin:4px -4px 8px;padding:0 4px;gap:1px}
+.lgroup{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);padding:14px 10px 4px}
+#list .none{color:var(--soft);font-size:13.5px;padding:10px}
+.item{border-radius:10px}.item:hover{background:var(--hover)}
+.item.on{background:var(--panel);box-shadow:var(--shadow)}
+.item .open{padding:8px 10px;font-size:14px}.item .open::before{opacity:.5}.item.on .open::before{opacity:1;color:var(--accent)}
+.stamp{font-size:11.5px}
+#links{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:8px 0 2px;border-top:1px solid var(--line)}
+#links>button{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px 6px;border:0;border-radius:12px;background:none;box-shadow:none;font-size:11.5px;font-weight:500;color:var(--soft);white-space:nowrap}
+#links>button::before{width:21px;height:21px;margin:0!important}
+#links>button:hover{background:var(--hover);color:var(--ink);transform:none}#links>button:active{transform:scale(.95)}
+#links>button[aria-expanded=true]{color:var(--accent);background:var(--hover)}
+#google.on::after{position:absolute;top:6px;left:calc(50% + 9px);margin:0;border:2px solid var(--side)}
+#foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px 0}
+#dash{width:auto;margin:0;padding:5px 9px;border:0;border-radius:8px;background:none;box-shadow:none;font-size:12.5px;color:var(--soft)}
+#dash:hover{background:var(--hover);color:var(--ink)}#dash::after{width:6px;height:6px;margin-left:7px}
+#state{font-size:12px;padding:0 4px}
+#load{padding:10px 2px}
+/* conversation */
+#log{padding:44px 28px 16px}.col{max-width:780px}
+.msg.user .text{background:var(--tint);border-radius:20px 20px 6px 20px;padding:11px 16px}
+.text{font-size:15.5px;line-height:1.68}.text pre{border-radius:12px}
+.tools{display:flex;gap:4px;flex-wrap:wrap}.tools button{margin:0;padding:3px 10px;border-radius:8px;font-size:12.5px}.tools button:hover{background:var(--hover);color:var(--ink)}
+footer{padding:0 24px 20px}
+#box{border:1px solid var(--line);border-radius:24px;padding:14px 14px 10px;background:var(--panel);box-shadow:var(--lift);transition:border-color .15s}
+#box:focus-within{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+textarea{font-size:15.5px}
+.row{gap:6px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:none;box-shadow:none;color:var(--soft);font-size:13.5px;font-weight:500}
+.pill:hover{background:var(--hover);color:var(--ink)}.pill:active{transform:scale(.97)}
+.pill[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+#web[aria-pressed=true]{background:var(--net);border-color:var(--net);color:var(--on-net)}
+.sep{width:1px;background:var(--line)}
+.seg{border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--hover);box-shadow:none}
+.seg button{border-radius:999px;padding:3px 12px;font-weight:500}
+.seg [aria-checked=true],.seg [aria-checked=true]:hover{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.18);text-shadow:none}
+#send{width:38px;height:38px;flex:none;padding:0;border:0;border-radius:50%;display:grid;place-items:center;font-size:0;background:var(--accent);color:var(--on);box-shadow:none}
+#send::before{width:18px;height:18px;margin:0}#send:hover:not(:disabled){filter:brightness(1.08)}#send:active:not(:disabled){transform:scale(.92)}#send:disabled{opacity:.28}
+#hint{font-size:12.5px;line-height:1.35;max-width:150px}@container (max-width:760px){#hint{display:none}}
+/* buttons and dialogs */
+.main,.plain{border-radius:12px;padding:8px 18px;box-shadow:none}
+.main{background:var(--accent);border:1px solid var(--accent);color:var(--on);font-weight:600}.main:hover{filter:brightness(1.07)}
+.plain{border:1px solid var(--line);background:var(--panel);font-weight:500}.plain:hover{background:var(--hover)}
+.main:active,.plain:active{transform:scale(.98)}
+dialog{border-radius:22px;padding:26px 28px 20px;box-shadow:var(--lift)}
+dialog[open]{animation:sheet .28s var(--ease)}@keyframes sheet{from{opacity:0;transform:translateY(14px) scale(.98)}}
+dialog::backdrop{background:rgb(10 10 14/.42);backdrop-filter:blur(6px)}
+dialog h2{font-size:21px;letter-spacing:-.01em}
+dialog input:not([type=file]),dialog select,dialog textarea{border-radius:10px}
+#paneBtn{border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:var(--shadow)}
+#pane h2{font-size:11px}
+/* settings: grouped like a phone's settings app */
+#menu{width:350px;padding:8px 12px 14px;border-radius:20px;background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filter:blur(22px) saturate(1.4);box-shadow:var(--lift)}
+#menu h2{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;margin:14px 10px 6px}
+.group{display:grid;gap:2px;padding:4px;border-radius:14px;background:var(--bg)}
+.group .choice{background:none;border:0;padding:2px;border-radius:12px}
+.choice [aria-checked=true]{background:var(--panel)!important;color:var(--ink)!important;box-shadow:0 1px 3px rgb(0 0 0/.18)}
+.entry{border-radius:10px;padding:8px 10px}.entry:hover{background:var(--hover)}.entry::before{color:var(--accent)}
+/* first page */
+#empty{padding-top:11vh}
+#empty .hello{font:600 clamp(28px,4.4cqi,42px)/1.15 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.02em;margin:0 0 8px;max-width:none}
+#empty .hello b{font-weight:600;background:var(--goldtext);-webkit-background-clip:text;background-clip:text;color:transparent}
+#empty .ask{font-size:16.5px;color:var(--soft);margin:0 0 26px}
+.starts{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.starts button{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px;text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:var(--shadow)}
+.starts button::before{grid-row:1/3;width:22px;height:22px;margin:0;color:var(--accent)}
+.starts button b{font-weight:600;font-size:14.5px;line-height:1.3}.starts button small{grid-column:2;color:var(--soft);font-size:12.5px;line-height:1.35}
+.starts button:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));box-shadow:var(--lift)}.starts button:active{transform:scale(.98)}
+#empty .quote{margin:34px 0 0;font-size:13.5px;color:var(--soft);font-style:italic;max-width:62ch}
+#empty .local{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:13px;color:var(--soft)}#empty .local::before{margin:0;color:var(--accent)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}dialog[open]{animation:none}}
 </style>
 </head>
 <body>
@@ -339,12 +432,12 @@ textarea::placeholder{color:var(--soft)}
       <path d="M227 7H239L252 28V7H263V47H252L238 25V47H227Z"/>
       <path class="plus" d="M276 13H287V22H296V33H287V42H276V33H267V22H276Z"/>
     </g></svg><span class="ver">eternal-0.90d</span></div>
-  <button id="new" data-icon="plus">New job to be done</button>
+  <button id="new" data-icon="pen" title="Start a new chat (Ctrl+N)">New chat</button>
+  <label class="find" data-icon="search"><input id="find" type="search" placeholder="Search chats" aria-label="Search chats"><kbd>Ctrl K</kbd></label>
   <nav id="list" aria-label="Saved chats"></nav>
-  <div id="links"><button id="memory" data-icon="user">About me</button><button id="netlog" data-icon="list">Internet log</button><button id="google" data-icon="cloud">Google</button><button id="settings" data-icon="gear" aria-haspopup="true" aria-controls="menu" aria-expanded="false">Settings</button></div>
-  <button id="dash" data-icon="gauge" aria-expanded="false" aria-controls="load">System Dashy</button>
   <section id="load" hidden aria-label="This computer, last 60 minutes"><div id="meters"></div><div id="axis"></div><div id="bottom"><div id="temp"></div><div id="disks"></div></div></section>
-  <div id="state" role="status">Connecting</div>
+  <div id="links" role="toolbar" aria-label="More"><button id="memory" data-icon="user" title="Notes about you that Similaun+D uses when it writes">About me</button><button id="google" data-icon="cloud" title="Google Drive, Gmail and Photos">Google</button><button id="netlog" data-icon="globe" title="Internet log: everything that went online">Internet</button><button id="settings" data-icon="gear" aria-haspopup="true" aria-controls="menu" aria-expanded="false" title="Settings">Settings</button></div>
+  <div id="foot"><div id="state" role="status">Connecting</div><button id="dash" data-icon="gauge" aria-expanded="false" aria-controls="load" title="Load, memory and temperature of this computer">Computer</button></div>
 </aside>
 <div id="grip" role="separator" aria-orientation="vertical" aria-label="Width of the left panel" aria-valuemin="240" aria-valuemax="600" tabindex="0" title="Drag to change the width. Double-click to reset."></div>
 <main>
@@ -352,7 +445,7 @@ textarea::placeholder{color:var(--soft)}
   <div id="log"><div class="col" id="thread"></div></div>
   <footer><div class="col" id="notice" role="status"></div><div class="col" id="box">
     <div id="files"></div>
-    <textarea id="input" rows="2" placeholder="Write a message or paste a text" aria-label="Message"></textarea>
+    <textarea id="input" rows="2" placeholder="Ask anything, paste a text or drop a file" aria-label="Message"></textarea>
     <div class="row">
       <button class="pill" id="attach" data-icon="clip" aria-label="Add pictures or files" title="Add pictures, or a Word, Excel, PowerPoint, PDF or text file. You can also paste a picture or drop it here"><span>Add file</span></button><input type="file" id="picker" multiple hidden accept=".docx,.xlsx,.xlsm,.pptx,.pptm,.odt,.pdf,.rtf,.txt,.md,.csv,.tsv,.json,.xml,.srt,.log,.html,.htm,.png,.jpg,.jpeg,.bmp,.tif,.tiff,.gif,.webp,.heic,.heif,.avif">
       <button class="pill" id="web" data-icon="globe" aria-pressed="false" title="Where Similaun+D looks. Off: only on this computer. On: it also searches the web for your messages in this chat, without asking again">Web</button>
@@ -366,10 +459,9 @@ textarea::placeholder{color:var(--soft)}
 </main>
 <aside id="pane" aria-label="Environment and outputs" hidden><div class="phead"><b>This chat</b><button id="paneX" data-icon="x" aria-label="Close the panel" title="Close"></button></div><h2>Environment</h2><div id="env"></div><h2>Outputs</h2><div id="outs"></div></aside>
 <div id="menu" popover aria-label="Settings">
-  <h2>Look</h2><div class="choice" id="look" role="radiogroup" aria-label="Look"></div>
-  <h2>Text size</h2><div class="choice" id="size" role="radiogroup" aria-label="Text size"></div>
-  <h2>Connection</h2><button class="entry" id="gswitch" data-icon="power" role="switch" aria-checked="false">Google</button><div id="mgoogle"></div>
-  <h2>Similaun+D</h2><div id="mmore"></div>
+  <h2>Appearance</h2><div class="group"><div class="choice" id="look" role="radiogroup" aria-label="Look"></div><div class="choice" id="size" role="radiogroup" aria-label="Text size"></div></div>
+  <h2>Connections</h2><div class="group"><button class="entry" id="gswitch" data-icon="power" role="switch" aria-checked="false">Google</button><div id="mgoogle"></div></div>
+  <div id="mmore"></div>
 </div>
 <div id="drop" hidden>Drop your files here</div>
 <script>
@@ -458,7 +550,12 @@ function updateComposer(){if(typeof renderPane==='function')setTimeout(()=>rende
 
 function renderList(){
   const list=$('list');list.replaceChildren();
+  // Grouped by day like a phone's message list; the search field filters by title and text.
+  const q=($('find')?.value||'').trim().toLowerCase(),day=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(),today=day(new Date());let group='';
   for(const c of [...chats].sort((a,b)=>b.updated-a.updated)){
+    if(q&&!c.title.toLowerCase().includes(q)&&!(c.messages||[]).some(m=>(m.content||'').toLowerCase().includes(q)))continue;
+    const d=day(new Date(c.updated)),g=d>=today?'Today':d>=today-864e5?'Yesterday':d>=today-6*864e5?'Previous 7 days':'Earlier';
+    if(g!==group){list.append(el('div','lgroup',g));group=g}
     const row=el('div','item'+(c===current?' on':'')), open=icon(el('button','open',c.title),'chat'), del=icon(el('button','del'),'trash');del.title='Delete';
     open.title=c.title;open.onclick=()=>{if(!busy){if(current!==c)webChoice=picChoice=null;current=c;render()}};
     del.setAttribute('aria-label','Delete chat '+c.title);
@@ -469,9 +566,10 @@ function renderList(){
       if(r.ok){chats=chats.filter(x=>x!==c);if(current===c)current=null;render()}
     };
     const at=new Date(c.updated),two=n=>String(n).padStart(2,'0'),stamp=el('span','stamp'),end=el('span','end');
-    stamp.append(el('b','',two(at.getHours())+':'+two(at.getMinutes())),el('span','',two(at.getDate())+'.'+two(at.getMonth()+1)+'.'+two(at.getFullYear()%100)));stamp.title='Last change';
+    stamp.append(el('span','',day(at)>=today?two(at.getHours())+':'+two(at.getMinutes()):two(at.getDate())+'.'+two(at.getMonth()+1)+'.'+two(at.getFullYear()%100)));stamp.title='Last change: '+at.toLocaleString();
     end.append(stamp,del);row.append(open,end);list.append(row);
   }
+  if(!list.children.length)list.append(el('p','none',q?'No chat found.':'Your chats appear here.'));
 }
 
 function paint(node,m,live){
@@ -508,11 +606,14 @@ function quote(){const n=localStorage.quote===undefined?Math.floor(Math.random()
 function render(){
   renderList();if(typeof renderPane==="function")setTimeout(renderPane);const th=$('thread');th.replaceChildren();
   if(!current){
-    const e=el('div');e.id='empty';const [saying,by]=quote();e.append(el('h1','','\u201c'+saying+'\u201d'),el('p','by',by));
+    const e=el('div');e.id='empty';const [saying,by]=quote(),h=new Date().getHours(),hello=el('h1','hello');
+    hello.append((h<5?'Good night':h<12?'Good morning':h<18?'Good afternoon':'Good evening')+'. ',el('b','','How can I help?'));
+    e.append(hello,el('p','ask','Write, translate, read files or make a picture. Pick a start, or just type.'));
     const s=el('div','starts');
-    for(const [sign,label,text] of [['translate','Translate to German','Translate into German:\n\n'],['translate','Translate to English','Translate into English:\n\n'],['spark','Improve a text','Improve the style and grammar of this text, in the same language:\n\n'],['mail','Write an email','Write an email about: '],['image','Make a picture','Create a picture of ']]){
-      const b=icon(el('button',sign==='image'?'paintonly':'',label),sign);b.onclick=()=>{const i=$('input');i.value=text+i.value;i.focus();i.setSelectionRange(i.value.length,i.value.length);updateComposer()};s.append(b)}
-    e.append(s,el('p','local','Everything stays on this computer. Similaun+D only goes online when you switch on Web or allow it.'));th.append(e);
+    for(const [sign,label,sub,text] of [['translate','Translate to German','Paste a text below','Translate into German:\n\n'],['translate','Translate to English','Paste a text below','Translate into English:\n\n'],['spark','Improve a text','Style and grammar, same language','Improve the style and grammar of this text, in the same language:\n\n'],['mail','Write an email','Say what it is about','Write an email about: '],['doc','Summarize a file','Word, PDF, Excel or slides',null],['image','Make a picture','Describe what you see','Create a picture of ']]){
+      const b=icon(el('button',sign==='image'?'paintonly':''),sign);b.append(el('b','',label),el('small','',sub));
+      b.onclick=()=>{const i=$('input');if(text===null){i.value='Summarize this file in a few clear bullet points.';$('picker').click()}else i.value=text+i.value;i.focus();i.setSelectionRange(i.value.length,i.value.length);updateComposer()};s.append(b)}
+    e.append(s,el('p','quote','\u201c'+saying+'\u201d \u00b7 '+by),icon(el('p','local','Everything stays on this computer. Similaun+D only goes online when you switch on Web or allow it.'),'shield'));th.append(e);
   }else for(const m of current.messages){const n=el('div');paint(n,m);th.append(n)}
   $('log').scrollTop=$('log').scrollHeight;updateComposer();
 }
@@ -569,6 +670,10 @@ function setThink(on){think=on;localStorage.careful=on?'on':'off';updateComposer
 $('think').onclick=()=>setThink(true);$('fast').onclick=()=>setThink(false);
 $('mode').onkeydown=e=>{if(/^Arrow(Left|Right|Up|Down)$/.test(e.key)){e.preventDefault();setThink(!think);$(think?'think':'fast').focus()}};
 $('input').oninput=()=>{if(!$('input').value){if(!webChoice)webChoice=null;if(!picChoice)picChoice=null}updateComposer()};
+$('find').oninput=()=>renderList();$('find').onkeydown=e=>{if(e.key==='Escape'){$('find').value='';renderList();$('input').focus()}};
+// Shortcuts everyone knows: Ctrl+K searches the chats, Ctrl+N starts a new one.
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||document.querySelector('dialog[open],.game,.tour'))return;const k=e.key.toLowerCase();
+  if(k==='k'){e.preventDefault();$('find').focus();$('find').select()}else if(k==='n'){e.preventDefault();$('new').click()}});
 $('input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!busy)send()}};
 let canPaint=null; // null until the first answer: false when Setup did not install the picture maker
 function showPaint(){document.body.classList.toggle('cannotpaint',canPaint===false);$('pict').hidden=canPaint===false;$('nopaint').hidden=canPaint!==false;if(canPaint===false)picChoice=null;updateComposer()}
