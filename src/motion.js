@@ -609,11 +609,13 @@ const game=(()=>{
     document.addEventListener('keydown',key);document.addEventListener('visibilitychange',away);welcome()}
   function show(...parts){card.replaceChildren(el('div'));card.firstChild.append(...parts);card.hidden=false}
   function buttons(...list){const r=el('div','buttons');for(const [text,fn,main] of list){const b=el('button',main?'main':'',text);b.type='button';b.onclick=fn;r.append(b)}return r}
+  // the way to the bigger game
+  function more(){const p=el('p','more','Want more? '),b=el('button','','Get SouthRush, a rhythm run through South Tyrol');b.type='button';b.onclick=southRush;p.append(b);return p}
   function title(text){const h=el('h2');[...text].forEach((ch,k)=>{const sp=el('span','',ch);sp.style.animationDelay=(k*.07)+'s';h.append(sp)});return h}
   function keysHint(){const k=el('div','keys');k.append('Keys',...[...KEYS].map(c=>el('kbd','',c)),'or',...[...ROWS.toUpperCase()].map(c=>el('kbd','',c)),'· M music');return k}
   function welcome(){const best=+localStorage.gameBest||0;
     const mascot=el('img','mascot');mascot.src=clown.url('thumbs');mascot.alt='';
-    show(mascot,el('div','over','Similaun+D · Signal run'),title('Beat'),el('p','','A signal lights up with the beat and the clown jumps onto it. Tap it before the next one lights up. Fast taps score more, hits in a row raise the combo: from ×3 it catches fire. Every 15th hit earns a flip.'),el('p','','One minute. The beat gets faster.'+(best?' Your record: '+best.toLocaleString()+' points.':'')),keysHint(),buttons(['Start',start,1],['Close',close]));card.querySelector('.main').focus()}
+    show(mascot,el('div','over','Similaun+D · Signal run'),title('Beat'),el('p','','A signal lights up with the beat and the clown jumps onto it. Tap it before the next one lights up. Fast taps score more, hits in a row raise the combo: from ×3 it catches fire. Every 15th hit earns a flip.'),el('p','','One minute. The beat gets faster.'+(best?' Your record: '+best.toLocaleString()+' points.':'')),keysHint(),buttons(['Start',start,1],['Close',close]),more());card.querySelector('.main').focus()}
   function start(){
     audio();A?.c.resume?.();mix();droneLevel(.035);
     s={run:false,score:0,combo:0,best:0,hits:0,miss:0,wrong:0,lit:-1,got:true,next:0,beats:0,level:0,called:11};disp=0;buddy.reset();paint(0);pads.forEach(p=>p.className='pad');
@@ -650,7 +652,7 @@ const game=(()=>{
     const share=s.beats?Math.round(100*s.hits/s.beats):0,grade=share>=92?'S':share>=80?'A':share>=65?'B':share>=45?'C':'D';
     const stat=(label,value)=>{const d=el('div');d.append(el('small','',label),el('b','',value));return d},stats=el('div','stats');stats.append(stat('Caught',share+' %'),stat('Streak',String(s.best)),stat('Wrong',String(s.wrong)));
     show(el('div','over',record?'New record':'Run complete'),el('div','grade',grade),el('div','big',s.score.toLocaleString()+' pts'),stats,
-      el('p','',s.hits+' of '+s.beats+' signals caught. '+(record?(best?'Your old record was '+best.toLocaleString()+'.':'Your first record.'):'Your record: '+best.toLocaleString()+' points.')),buttons(['Play again',start,1],['Close',close]));
+      el('p','',s.hits+' of '+s.beats+' signals caught. '+(record?(best?'Your old record was '+best.toLocaleString()+'.':'Your first record.'):'Your record: '+best.toLocaleString()+' points.')),buttons(['Play again',start,1],['Close',close]),more());
     card.querySelector('.main').focus();sfx.end(record);
     if(record&&best)later(()=>jelly.show(),900)} // a beaten record earns the big show
   function key(e){
