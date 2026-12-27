@@ -60,8 +60,10 @@ foreach ($s in $sizes) { $w.Write([byte[]]$images[$s]) }
 $w.Close()
 
 # About the author: on the laptop where Similaun+ is built, the personal files next to Similaun.exe go into the program.
-# This folder holds the public version (name, links, a short introduction): it goes into Setup and onto GitHub. The photo stays local.
+# This folder holds the public version (pen name, links, a short introduction): it goes into Setup and onto GitHub. The photo stays local.
 $author = foreach ($n in 'About-the-author.txt', 'About-the-author.jpg') { $f = Join-Path (Split-Path $PSScriptRoot) $n; if (-not $Sealed -and (Test-Path $f)) { "/resource:$f,$n" } elseif (Test-Path "$src\$n") { "/resource:$src\$n,$n" } }
+# Only the pen name may ever be shown.
+if (-not (Select-String -Path "$src\About-the-author.txt" -Pattern '^Name: Miggimoto-san\s*$' -Quiet)) { throw 'About-the-author.txt must say: Name: Miggimoto-san' }
 $define = if ($Sealed) { '/define:SEALED' } else { '/define:LOCAL' }
 
 $net = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"; $meta = "$env:WINDIR\System32\WinMetadata"

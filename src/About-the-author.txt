@@ -4,7 +4,7 @@
 // Lines that start with // are notes and are not shown.
 // At the top: Name, Headline, Location and the links. Then the text. A line starting with "## " begins a section, "- " a list item.
 
-Name: Domenique Hopfgartner
+Name: Miggimoto-san
 Headline: Head of Brand & Communication
 Location: Bolzano, World (EU)
 LinkedIn: https://www.linkedin.com/in/domenique-hopfgartner-6893574a/
