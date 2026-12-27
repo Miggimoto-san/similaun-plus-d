@@ -214,11 +214,11 @@ function renderPane(envOnly){
   if(Date.now()-memAt>30000){memAt=Date.now();call('/api/memory').then(r=>{memChars=r.used!=null?r.used:(r.text||'').trim().length;renderPane(true)}).catch(()=>{})}
   const mode=pictureMode(),env=[
     row('chip','Writing','DeepSeek-R1 8B, on this computer'),
-    row('image','Pictures',canPaint===false?'Qwen3-VL 8B looks at them. Making pictures needs a stronger computer':'Qwen3-VL 8B looks at them, FLUX.2 klein 4B makes them'),
+    row('image','Pictures',canPaint===false?'Qwen3-VL 8B looks at them. Making pictures is not available on this computer':'Qwen3-VL 8B looks at them, FLUX.2 klein 4B makes them'),
     row('gauge','This computer',state+load,/running/i.test(state)?'on':/not|closed|could/i.test(state)?'bad':'',()=>showDashboard(true)),
     row('globe','Web',webChoice===true?'On: searches for every message':webChoice===false?'Off in this chat':'Off. Asks first when your words ask for a search',webChoice===true?'on':'',()=>$('web').click()),
     row('shield','Careful',think?'On: thinks first, more accurate':'Off: answers at once',think?'on':'',()=>setThink(!think)),
-    canPaint===false?row('image','Picture','This computer is not powerful enough to make pictures','bad'):row('image','Picture',mode?{create:'Will make a picture',edit:'Will change the picture',convert:'Will convert the picture'}[mode]:picChoice===false?'Off in this chat':'Automatic, when you ask for one',mode?'on':'',()=>$('pict').click()),
+    canPaint===false?row('image','Picture','Not available on this computer','bad'):row('image','Picture',mode?{create:'Will make a picture',edit:'Will change the picture',convert:'Will convert the picture'}[mode]:picChoice===false?'Off in this chat':'Automatic, when you ask for one',mode?'on':'',()=>$('pict').click()),
     row('cloud','Google',!google.connected?'Not connected':google.enabled?'On'+(google.account?', '+google.account:''):'Switched off',!google.connected||!google.enabled?'bad':'on',()=>$('google').onclick()),
     row('user','About me',memChars==null?'…':memChars?memChars.toLocaleString()+' characters, used when writing':'Not filled in yet','',()=>$('memory').onclick())];
   const msgs=current?.messages||[],files=msgs.filter(m=>m.role==='user').flatMap(m=>m.files||[]).concat(pending);
@@ -262,12 +262,14 @@ setInterval(()=>renderPane(true),5000);
     free.disabled=true;try{await call('/api/free',{method:'POST'});menu.hidePopover();say('The graphics card is free, for example for a game. Your next message takes a few seconds longer to start.')}catch(e){menu.hidePopover();say(e.message)}free.disabled=false});
   const sound=entry('music','Sounds',()=>{localStorage.sound=localStorage.sound==='off'?'on':'off';sound.setAttribute('aria-checked',localStorage.sound!=='off')},'game and logo show');sound.setAttribute('role','switch');sound.setAttribute('aria-checked',localStorage.sound!=='off');
   // Grouped like a phone's settings app: what is yours, what concerns this computer, the fun part, and help.
-  const group=(title,...items)=>{const g=el('div','group');g.append(...items);return [el('h2','',title),g]};
+  const group=(title,...items)=>{const s=el('section','sec'),g=el('div','group');g.append(...items);s.append(el('h2','',title),g);return [s]};
   $('mmore').append(
     ...group('Your data',entry('user','About me',away(()=>$('memory').onclick()),'notes for writing'),entry('globe','Internet log',away(()=>$('netlog').onclick()),'what went online'),entry('save','Open my data folder',away(async()=>{try{await call('/api/folder',{method:'POST'})}catch(e){say(e.message)}}),'for backups')),
     ...group('This computer',entry('grid','Performance',away(()=>showPerformance()),'graphics card'),free,entry('gauge','Computer load',away(()=>showDashboard($('load').hidden)),'live'),entry('panel','Chat details',away(()=>showPane($('pane').hidden)),'side panel')),
     ...group('Fun',entry('star','Play Similaun+D Beat',away(()=>game.open()),'1 minute'),sound,dance,moving),
-    ...group('Help',entry('info','Welcome tour',away(()=>tour.start()),'7 steps'),entry('author','About the author',away(()=>showAuthor()))));  open.onpointerdown=()=>{open.was=menu.matches(':popover-open')};open.onclick=()=>{if(open.was)menu.hidePopover();else menu.showPopover();open.was=false}; // a second click closes the menu
+    ...group('Help',entry('info','Welcome tour',away(()=>tour.start()),'7 steps')));
+  // The author at the very top, like the account card in a phone's settings.
+  const hero=entry('author','About the author',away(()=>showAuthor()),'Who made Similaun+D · LinkedIn, GitHub, YouTube');hero.classList.add('hero');const hs=el('section','sec hero-sec');hs.append(hero);menu.prepend(hs);  open.onpointerdown=()=>{open.was=menu.matches(':popover-open')};open.onclick=()=>{if(open.was)menu.hidePopover();else menu.showPopover();open.was=false}; // a second click closes the menu
   menu.addEventListener('toggle',e=>{const on=e.newState==='open';open.setAttribute('aria-expanded',on);if(!on)return;
     const r=open.getBoundingClientRect();menu.style.left=Math.max(12,Math.min(r.left,innerWidth-menu.offsetWidth-12))+'px';menu.style.top=Math.max(12,r.top-menu.offsetHeight-8)+'px'});
 })();

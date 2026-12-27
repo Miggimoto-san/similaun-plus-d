@@ -172,15 +172,56 @@ static class Pictures
     }
 
     // Setup installs the picture maker only where the computer can run it (an NVIDIA graphics card).
-    public const string TooWeak = "This computer is not powerful enough to make pictures in Similaun+D. Everything else works as usual.";
-    static string[] Parts() { return new[] { Path.Combine(Engine, "engine", "sd-cli.exe"), Path.Combine(Engine, "flux-2-klein-4b-Q8_0.gguf"), Path.Combine(Engine, "Qwen3-4B-Q4_K_M.gguf"), Path.Combine(Engine, "flux2-vae.safetensors") }; }
-    public static bool CanMake { get { return Engine != null && Parts().All(File.Exists); } }
+    public const string TooWeak = "Pictures are not available on this computer: either it has no suitable graphics card, or the picture maker is not installed (run the Similaun+D Setup again and choose Pictures). Everything else works as usual.";
+    static string[] Parts() { return Parts(Engine); }
+    static string[] Parts(string e) { return new[] { Path.Combine(e, "engine", "sd-cli.exe"), Path.Combine(e, "flux-2-klein-4b-Q8_0.gguf"), Path.Combine(e, "Qwen3-4B-Q4_K_M.gguf"), Path.Combine(e, "flux2-vae.safetensors") }; }
+
+    // Its own picture maker first. Otherwise one that another Similaun+ version (or an older Transy) already has on this computer,
+    // wherever it was installed, so nothing is downloaded twice: the default folders, every install location Windows knows
+    // from the uninstall list, and a Similaun folder next to this one.
+    static string home; static DateTime looked = DateTime.MinValue;
+    public static string Find(string root)
+    {
+        home = root; looked = DateTime.UtcNow;
+        string own = Path.Combine(root, "pictures");
+        foreach (string p in Places(root)) try { if (Parts(p).All(File.Exists)) return p; } catch { }
+        return own;
+    }
+    public static List<string> Places(string root)
+    {
+        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var dirs = new List<string> { root };
+        foreach (string n in new[] { "SimilaunPlus", "SimilaunPlusD", "Similaun", "SimilaunD", "TransyPlus", "Transy" }) dirs.Add(Path.Combine(local, "Programs", n));
+        foreach (var hive in new[] { Microsoft.Win32.Registry.CurrentUser, Microsoft.Win32.Registry.LocalMachine })
+            try
+            {
+                using (var un = hive.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall"))
+                    if (un != null) foreach (string k in un.GetSubKeyNames())
+                            try
+                            {
+                                using (var e = un.OpenSubKey(k))
+                                {
+                                    if (e == null) continue; string name = (e.GetValue("DisplayName") as string) ?? "", dir = e.GetValue("InstallLocation") as string;
+                                    if (!string.IsNullOrEmpty(dir) && (name.StartsWith("Similaun", StringComparison.OrdinalIgnoreCase) || name.StartsWith("Transy", StringComparison.OrdinalIgnoreCase))) dirs.Add(dir);
+                                }
+                            }
+                            catch { }
+            }
+            catch { }
+        try { string up = Path.GetDirectoryName(root.TrimEnd('\\')); if (up != null) { dirs.Add(Path.Combine(up, "Similaun")); dirs.Add(Path.Combine(up, "Similaun+D")); } } catch { }
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var list = new List<string>();
+        foreach (string d in dirs) try { string pic = Path.GetFullPath(Path.Combine(d, "pictures")); if (seen.Add(pic)) list.Add(pic); } catch { }
+        return list;
+    }
+    // If the picture maker went missing (another Similaun+ version was moved, reinstalled or updated), look again, at most once a minute.
+    public static bool CanMake { get { if (Engine != null && Parts().All(File.Exists)) return true; Relook(); return Engine != null && Parts().All(File.Exists); } }
+    static void Relook() { if (home == null || (DateTime.UtcNow - looked).TotalSeconds < 60) return; try { Engine = Find(home); } catch { } }
 
     public static Kept Make(string prompt, string request, string from, Action<string, object> emit)
     {
+        if (!CanMake) throw new UserError(TooWeak);
         string exe = Path.Combine(Engine, "engine", "sd-cli.exe"), work = Path.Combine(dir, "work-" + Guid.NewGuid().ToString("N")), result = work + "-out.png", input = work + "-in.png", words = work + ".txt";
         string[] parts = Parts();
-        if (!parts.All(File.Exists)) throw new UserError(TooWeak);
         Size source = Size.Empty, final;
         try
         {

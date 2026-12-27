@@ -74,7 +74,7 @@ static partial class Program
                 Permit.Consent.LogFile = Path.Combine(Data, "internet-log.txt");
                 Google.Start(Path.Combine(Data, "google.json"), port);
                 Album.Start(Path.Combine(Data, "photos"));
-                Pictures.Start(Data, (noWindow ? Environment.GetEnvironmentVariable("SIMILAUN_TEST_ENGINE") : null) ?? Path.Combine(Root, "pictures"));
+                Pictures.Start(Data, (noWindow ? Environment.GetEnvironmentVariable("SIMILAUN_TEST_ENGINE") : null) ?? Pictures.Find(Root));
                 File.WriteAllText(SessionFile, url);
                 new Thread(() => Accept(listener)) { IsBackground = true }.Start();
                 Load.Start(Path.Combine(Data, "load.txt"));
