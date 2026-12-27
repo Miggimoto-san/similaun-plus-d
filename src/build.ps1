@@ -66,7 +66,7 @@ $define = if ($Sealed) { '/define:SEALED' } else { '/define:LOCAL' }
 
 $net = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"; $meta = "$env:WINDIR\System32\WinMetadata"
 & "$net\csc.exe" /nologo /target:winexe /optimize+ /codepage:65001 $define $author `
-    "/out:$Out.new" "/win32icon:$src\similaun.ico" "/resource:$src\index.html,index.html" "/resource:$src\icon.png,icon.png" `
+    "/out:$Out.new" "/win32icon:$src\similaun.ico" "/resource:$src\index.html,index.html" "/resource:$src\icon.png,icon.png" "/resource:$src\Modelfile,Modelfile" `
     "/resource:$src\panels.js,panels.js" "/resource:$src\google.js,google.js" "/resource:$src\gmail.js,gmail.js" "/resource:$src\motion.js,motion.js" /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:System.Security.dll /r:System.Xml.dll /r:System.Xml.Linq.dll `
     /r:System.IO.Compression.dll "/r:$net\System.Runtime.WindowsRuntime.dll" "/r:$net\System.Runtime.dll" "/r:$net\System.Runtime.InteropServices.WindowsRuntime.dll" "/r:$net\System.Threading.Tasks.dll" `
     "/r:$meta\Windows.Foundation.winmd" "/r:$meta\Windows.Data.winmd" "/r:$meta\Windows.Graphics.winmd" "/r:$meta\Windows.Media.winmd" "/r:$meta\Windows.Storage.winmd" "/r:$meta\Windows.Globalization.winmd" `

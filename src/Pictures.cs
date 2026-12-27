@@ -172,7 +172,9 @@ static class Pictures
     }
 
     // Setup installs the picture maker only where the computer can run it (an NVIDIA graphics card).
-    public const string TooWeak = "Pictures are not available on this computer: either it has no suitable graphics card, or the picture maker is not installed (run the Similaun+D Setup again and choose Pictures). Everything else works as usual.";
+    public static string TooWeak { get { return Load.GpuName() == ""
+        ? "Pictures need an NVIDIA graphics card, and none was found on this computer. Everything else works as usual."
+        : "The picture maker is not installed. Please run the Similaun+D Setup again and choose Pictures: it downloads only what is missing. Everything else works as usual."; } }
     static string[] Parts() { return Parts(Engine); }
     static string[] Parts(string e) { return new[] { Path.Combine(e, "engine", "sd-cli.exe"), Path.Combine(e, "flux-2-klein-4b-Q8_0.gguf"), Path.Combine(e, "Qwen3-4B-Q4_K_M.gguf"), Path.Combine(e, "flux2-vae.safetensors") }; }
 
@@ -184,8 +186,27 @@ static class Pictures
     {
         home = root; looked = DateTime.UtcNow;
         string own = Path.Combine(root, "pictures");
-        foreach (string p in Places(root)) try { if (Parts(p).All(File.Exists)) return p; } catch { }
+        foreach (string p in Places(root)) try { if (Parts(p).All(File.Exists)) return Adopt(p, own); } catch { }
         return own;
+    }
+    // A picture maker found in another folder is also entered in the own one, as hard links: the same files on the disk under a second
+    // name, so they take no extra space, and they stay when the other version is moved or removed. Another drive cannot do that: then it is used where it is.
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool CreateHardLinkW(string name, string existing, IntPtr security);
+    static string Adopt(string from, string own)
+    {
+        if (string.Equals(Path.GetFullPath(from), Path.GetFullPath(own), StringComparison.OrdinalIgnoreCase)) return own;
+        try
+        {
+            if (!string.Equals(Path.GetPathRoot(Path.GetFullPath(from)), Path.GetPathRoot(Path.GetFullPath(own)), StringComparison.OrdinalIgnoreCase)) return from;
+            Directory.CreateDirectory(Path.Combine(own, "engine"));
+            foreach (string f in Directory.GetFiles(Path.Combine(from, "engine")).Concat(Parts(from).Skip(1)))
+            {
+                string to = Path.Combine(own, f.Substring(from.TrimEnd('\\').Length + 1));
+                if (!File.Exists(to) && !CreateHardLinkW(to, f, IntPtr.Zero)) return from;
+            }
+            return Parts(own).All(File.Exists) ? own : from;
+        }
+        catch { return from; }
     }
     public static List<string> Places(string root)
     {
@@ -231,7 +252,20 @@ static class Pictures
             if (final.IsEmpty && from != null && source.Width <= 2048 && source.Height <= 2048 && Math.Max(source.Width, source.Height) >= 512) final = source;
             string args = "--diffusion-model " + Quote(parts[1]) + " --llm " + Quote(parts[2]) + " --vae " + Quote(parts[3]) + (from != null ? " -r " + Quote(input) : "")
                 + " --prompt-file " + Quote(words) + " --cfg-scale 1.0 --steps 4 -W " + size.Width + " -H " + size.Height + " -s " + new Random().Next(1, int.MaxValue) + " --offload-to-cpu --attn-type off,diffusion=flash -t " + Load.Threads + " -o " + Quote(result);
-            Run(exe, args, emit);
+            // First the normal way. If the graphics memory is not enough, again in small portions, and at last without the graphics card.
+            try { Run(exe, args, emit, 10); }
+            catch (EngineError)
+            {
+                emit("status", "Trying again with less graphics memory");
+                long free = Load.FreeVramMb(); string budget = Math.Max(1.5, (free > 0 ? free : 4000) / 1024.0 - 0.8).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+                try { Run(exe, args + " --vae-tiling --max-vram " + budget, emit, 15); }
+                catch (EngineError)
+                {
+                    emit("status", "Making the picture without the graphics card. This takes several minutes");
+                    try { Run(exe, args.Replace(" --offload-to-cpu", "") + " --backend cpu", emit, 45); }
+                    catch (EngineError ex) { throw new UserError(ex.Message); }
+                }
+            }
             if (!File.Exists(result)) throw new UserError("The picture could not be made. Please try again with other words.");
             using (var m = new MemoryStream(File.ReadAllBytes(result))) using (var i = Image.FromStream(m)) using (var b = final.IsEmpty ? new Bitmap(i) : Fill(i, final.Width, final.Height)) return Keep(b, false);
         }
@@ -245,7 +279,9 @@ static class Pictures
         using (var s = Scale(i, Math.Max(w, (int)Math.Round(i.Width * f)), Math.Max(h, (int)Math.Round(i.Height * f)))) return s.Clone(new Rectangle((s.Width - w) / 2, (s.Height - h) / 2, w, h), PixelFormat.Format32bppArgb);
     }
 
-    static void Run(string exe, string args, Action<string, object> emit)
+    class EngineError : Exception { public EngineError(string m) : base(m) { } }
+
+    static void Run(string exe, string args, Action<string, object> emit, int minutes)
     {
         var start = new ProcessStartInfo(exe, args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8, WorkingDirectory = Path.GetDirectoryName(exe) };
         var log = new StringBuilder(); Process p = null; int done = 0; bool over = false;
@@ -262,15 +298,16 @@ static class Pictures
             // The program would drive the graphics card to 100 %. It is paused whenever the average load gets near the limit.
             var slow = new Thread(() =>
             {
-                double load = 45; bool paused = false;
+                double load = 45; bool paused = false; var rest = new Stopwatch();
                 try
                 {
                     while (!over)
                     {
                         Thread.Sleep(80); long now = Load.GpuNow(); if (now < 0) continue;
                         load += (now - load) * 0.09;
-                        if (!paused && load > Load.PaintPause) { NtSuspendProcess(handle); paused = true; }
-                        else if (paused && load < Load.PaintGoOn) { NtResumeProcess(handle); paused = false; }
+                        if (!paused && load > Load.PaintPause) { NtSuspendProcess(handle); paused = true; rest.Restart(); }
+                        // Never longer than two seconds: if a game or a video keeps the card busy, waiting for it would never end.
+                        else if (paused && (load < Load.PaintGoOn || rest.ElapsedMilliseconds > 2000)) { NtResumeProcess(handle); paused = false; load = Math.Min(load, Load.PaintGoOn); }
                     }
                 }
                 catch { }
@@ -283,14 +320,14 @@ static class Pictures
                 emit("wait", null); // fails when the user has pressed Stop, which ends the work
                 int step = 0; lock (log) { var m = Regex.Matches(log.ToString(), @"\b(\d)/4 - "); if (m.Count > 0) step = int.Parse(m[m.Count - 1].Groups[1].Value); }
                 if (step != done) { done = step; emit("status", step < 4 ? "Making the picture, step " + (step + 1) + " of 4" : "Finishing the picture"); }
-                if (time.Elapsed.TotalMinutes > 10) throw new UserError("Making the picture took too long, so Similaun+D stopped it.");
+                if (time.Elapsed.TotalMinutes > minutes) throw new UserError("Making the picture took too long, so Similaun+D stopped it.");
             }
             over = true;
             if (p.ExitCode != 0)
             {
                 string all; lock (log) all = log.ToString();
                 try { File.WriteAllText(Path.Combine(dir, "last-error.txt"), all); } catch { }
-                throw new UserError(Regex.IsMatch(all, "out of memory|alloc", RegexOptions.IgnoreCase) ? "The graphics card does not have enough free memory. Please close other programs that use it, such as games, and try again." : "The picture could not be made. Please try again.");
+                throw new EngineError(Regex.IsMatch(all, "out of memory|alloc", RegexOptions.IgnoreCase) ? "The graphics card does not have enough free memory. Please close other programs that use it, such as games, and try again." : "The picture could not be made. Please try again.");
             }
         }
         finally
@@ -306,13 +343,32 @@ static partial class Program
     const string Eyes = "qwen3-vl:8b-instruct";
     static string inUse = Model; static readonly object swap = new object();
 
+    static List<string> Loaded()
+    {
+        try
+        {
+            var r = (HttpWebRequest)WebRequest.Create(Ollama + "/api/ps"); r.Proxy = null; r.Timeout = 2000;
+            using (var res = r.GetResponse()) using (var rd = new StreamReader(res.GetResponseStream()))
+                return Regex.Matches(rd.ReadToEnd(), "\"name\":\"([^\"]+)\"").Cast<Match>().Select(x => x.Groups[1].Value).ToList();
+        }
+        catch { return new List<string>(); }
+    }
+
     // The graphics card only has room for one model at a time.
     static void Use(string model)
     {
         lock (swap)
         {
-            if (inUse == model) return;
-            if (inUse != null) try { using (OllamaPost(new { model = inUse, keep_alive = 0 }).GetResponse()) { } Thread.Sleep(600); } catch (WebException) { }
+            // Also models that another Similaun+ version left in memory. It loads them again by itself with its next answer.
+            bool freed = false;
+            for (int i = 0; i < 40; i++)
+            {
+                var others = Loaded().Where(n => (model == null || !(n + ":latest").StartsWith(model + ":", StringComparison.Ordinal)) && Regex.IsMatch(n, "^(similaun|transy|qwen3-vl:8b-instruct)")).ToList();
+                if (others.Count == 0) break;
+                if (i == 0) foreach (string n in others) try { using (OllamaPost(new { model = n, keep_alive = 0 }).GetResponse()) { } } catch (WebException) { }
+                freed = true; Thread.Sleep(250);
+            }
+            if (freed) Thread.Sleep(600); // the driver gives the memory back a moment later
             inUse = model;
         }
     }
@@ -327,7 +383,9 @@ static partial class Program
     static void Look(List<Dictionary<string, object>> raw, string request, Action<string, object> emit)
     {
         emit("status", "Looking at the picture");
-        EnsureOllama(); Use(Eyes);
+        EnsureOllama();
+        var have = ModelNames(); if (have != null && !have.Contains(Eyes)) throw new UserError("The model that looks at pictures is not installed. Please run the Similaun+D Setup again and choose Understanding pictures.");
+        Use(Eyes);
         var last = raw.Skip(Math.Max(0, raw.Count - 7)).ToList(); while (last.Count > 1 && Text(last[0], "role") != "user") last.RemoveAt(0);
         var show = new HashSet<string>(Enumerable.Reverse(last.SelectMany(PicsOf).ToList()).Distinct().Take(4));
         string system = SystemPrompt(request, false) + " You can see the pictures in this chat. Say only what is really visible, and say so when something is unclear or unreadable. You cannot recognise who a person is.";
@@ -395,7 +453,7 @@ static partial class Program
         string rules = from != null
             ? "You write instructions for an image editing program. Turn the user's request into one or two short English sentences that say what to change in the picture. Say only what the user asked for, then add: Keep everything else unchanged."
             : "You write descriptions for an image generator. Turn the user's request into an English description of one to three sentences: first the main subject, then setting, style and light. Keep every wish of the user, with exact numbers and colours, and add only fitting details.";
-        rules += " Words that should be readable in the picture stay in double quotes, in their original language and spelling. If no such words are wished for, do not mention any. Leave out file formats, pixel sizes and politeness. Output only the " + (from != null ? "instruction." : "description.");
+        rules += " Words that should be readable in the picture stay in double quotes, in their original language and spelling. If no such words are wished for, do not mention any. Leave out file formats, pixel sizes and politeness. Never mention what the request does not say. Output only the " + (from != null ? "instruction." : "description.");
         var text = new StringBuilder();
         Generate(TagBegin + rules + TagUser + (before != null ? "The last picture in this chat showed: " + Short(Clean(before), 600) + "\n\n" : "") + "Request: " + Clean(request) + TagAssistant + "<think>\n\n</think>\n\n", 350, 0.3, t => { text.Append(t); emit("wait", null); }, null);
         string prompt = Regex.Replace(text.ToString().Replace("**", ""), @"\s+", " ").Trim(); prompt = Regex.Replace(prompt, @"^(description|instruction|image description)\s*:\s*", "", RegexOptions.IgnoreCase);

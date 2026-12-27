@@ -386,6 +386,11 @@ static partial class Program
     static Process ownOllama; // set only when Similaun+D had to start Ollama itself
     static void EnsureOllama()
     {
+        StartOllama();
+        EnsureModel();
+    }
+    static void StartOllama()
+    {
         lock (startLock)
         {
             if (OllamaUp()) return;
@@ -426,7 +431,7 @@ static partial class Program
         return new Dictionary<string, object> { { "num_ctx", ContextTokens }, { "num_gpu", layers }, { "num_thread", Load.Threads } };
     }
 
-    static void Preload() { using (OllamaPost(new { model = Model, keep_alive = "15m", options = Options(FitLayers(Model, Load.Layers(), TotalLayers(), ContextTokens)) }).GetResponse()) { } }
+    static void Preload() { Use(Model); using (OllamaPost(new { model = Model, keep_alive = "15m", options = Options(FitLayers(Model, Load.Layers(), TotalLayers(), ContextTokens)) }).GetResponse()) { } }
 
     // Reading a long text in one go drives the graphics card to 100 %. Portions with short pauses keep the average
     // at about 75 %, below the limit of 80 %; the model remembers what it has already read.

@@ -508,27 +508,41 @@ const game=(()=>{
     function stop(){cancelAnimationFrame(raf);cv=null;W=H=0;bits=[]}
     return{make,level,stop}})();
 
-  // ---- the scene: a dusk sky with a low sun, three mountain ranges (the farthest with one sharp peak, the Similaun), a searchlight, fog, drifting ash and snow, sparks and shockwaves
+  // ---- the scene: a dusk sky with a low sun, three South Tyrolean mountain ranges in silhouette (farthest the Schlern), a searchlight, fog, drifting ash and snow, sparks and shockwaves
   const scene=(()=>{
     let cv,x,W=0,H=0,raf=0,t0=0,ash=[],sparks=[],shock=[],ridge=[],hue=COLORS[0],glow=0,shake=0,few=false;
     function make(){cv=el('canvas','scene');x=cv.getContext('2d');few=reduced();ash=[];sparks=[];shock=[];for(let i=0;i<(few?40:150);i++)ash.push(flake(true));addEventListener('resize',size);t0=performance.now();raf=requestAnimationFrame(first);return cv}
     function first(now){size();draw(now)}
     function size(){if(!cv)return;const dpr=Math.min(2,devicePixelRatio||1);W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);build()}
-    function build(){ridge=[[.60,.13,7,'#0e161a'],[.70,.09,11,'#0a1013'],[.81,.06,17,'#05080a']].map(([base,amp,seed,col],L)=>{let r=seed;const rnd=()=>(r=(r*9301+49297)%233280)/233280,pts=[];
-      for(let i=0;i<=96;i++){const u=i/96;let h=0;for(let o=1;o<=4;o++)h+=Math.sin(u*Math.PI*(2*o+L)+seed*o)*amp/o;if(L===0)h+=Math.max(0,.2-Math.abs(u-.68)*1.15)*1.2;pts.push([u,base-h-rnd()*.01])}return{pts,col,par:(L+1)*5,L}})}
+    // Real outlines as [place, height]: the Schlern with its two towers, Rosengarten and Langkofel; in front of them the mountains around Merano; nearest the long wall of the Mendel.
+    const PEAKS={
+      schlern:[[0,.1],[46,.38],[60,.31],[76,.43],[92,.34],[110,.46],[128,.39],[150,.45],[190,.5],[240,.57],[300,.63],[330,.68],[352,.66],[420,.655],[500,.645],[580,.655],[636,.65],[652,.635],[660,.47],[670,.42],[679,.55],[686,.58],[693,.54],[700,.42],[708,.45],[716,.6],[724,.635],[732,.6],[742,.4],[770,.26],[830,.16],[900,.06]],
+      rosengarten:[[0,.08],[50,.24],[84,.44],[100,.39],[118,.5],[138,.45],[160,.55],[184,.48],[206,.57],[224,.46],[236,.5],[246,.45],[251,.56],[257,.46],[263,.58],[269,.46],[275,.55],[282,.42],[304,.45],[345,.28],[410,.08]],
+      langkofel:[[0,.08],[40,.24],[62,.48],[76,.62],[90,.67],[102,.62],[116,.7],[134,.61],[148,.63],[160,.47],[168,.51],[175,.43],[183,.5],[192,.41],[204,.4],[218,.48],[238,.6],[256,.62],[345,.35],[420,.08]],
+      ifinger:[[0,.1],[50,.26],[92,.42],[112,.55],[122,.5],[138,.58],[152,.5],[176,.4],[230,.26],[300,.08]],
+      wilde:[[0,.1],[60,.32],[110,.5],[150,.62],[182,.79],[196,.81],[214,.73],[250,.62],[290,.66],[322,.55],[380,.36],[460,.08]],
+      weisse:[[0,.1],[46,.34],[86,.55],[112,.73],[136,.56],[176,.4],[226,.26],[290,.08]],
+      mendel:[[0,.44],[120,.47],[240,.52],[300,.535],[340,.5],[430,.47],[480,.41],[520,.42],[590,.48],[700,.53],[800,.6],[860,.61],[910,.53],[980,.47],[1060,.44]]};
+    // each range: foot line, colour, and its mountains as [name, left edge, width, height] in parts of the picture
+    const RANGES=[[.76,'#101b21',[['schlern',-.13,.42,.62],['ifinger',.3,.2,.3],['ifinger',.46,.22,.34],['rosengarten',.69,.21,.56],['langkofel',.84,.24,.6]]],
+      [.80,'#0a1216',[['weisse',-.1,.3,.22],['wilde',.12,.36,.2],['ifinger',.45,.3,.17],['weisse',.72,.34,.2]]],
+      [.93,'#05080a',[['mendel',-.04,1.08,.22]]]];
+    function build(){ridge=RANGES.map(([base,col,list],L)=>{const pts=[],high=(P,p)=>{for(let i=1;i<P.length;i++)if(p<=P[i][0]){const [a,h]=P[i-1],[b,k]=P[i];return h+(k-h)*(p-a)/(b-a)}return 0};
+      for(let i=-8;i<=648;i++){const u=i/640;let h=.02+.008*Math.sin(u*19+L*2);for(const [name,x0,w,tall] of list){const P=PEAKS[name],p=(u-x0)/w*P[P.length-1][0];if(p>=0)h=Math.max(h,high(P,p)*tall)}pts.push([u,base-h])}
+      return{pts,col,par:(L+1)*5,L}})}
     function flake(any){return{x:Math.random(),y:any?Math.random():-.02,z:.25+Math.random()*.75,s:Math.random()*7}}
     function burst(px,py,col,n=24){if(few)n=Math.min(n,8);for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=2+Math.random()*7;sparks.push({x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,life:1,col,w:1+Math.random()*2})}shock.push({x:px,y:py,r:12,life:1,col});glow=1;hue=col}
     const kick=a=>{if(!few)shake=Math.max(shake,a)};
     const tint=col=>{hue=col;glow=Math.max(glow,.5)};
     function draw(now){
       raf=requestAnimationFrame(draw);if(!W)return;const t=(now-t0)/1000;
-      const sky=x.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#04070a');sky.addColorStop(.42,'#0a151a');sky.addColorStop(.6,'#22190f');sky.addColorStop(.68,'#4a2a12');sky.addColorStop(.75,'#1a120c');sky.addColorStop(1,'#050709');x.fillStyle=sky;x.fillRect(0,0,W,H);
+      const sky=x.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#04070a');sky.addColorStop(.3,'#10232b');sky.addColorStop(.52,'#3a2a1c');sky.addColorStop(.68,'#6a3b18');sky.addColorStop(.75,'#1a120c');sky.addColorStop(1,'#050709');x.fillStyle=sky;x.fillRect(0,0,W,H);
       const sx=W*.68,sy=H*.6,sun=x.createRadialGradient(sx,sy,0,sx,sy,H*.6);sun.addColorStop(0,'rgba(255,175,85,.38)');sun.addColorStop(.22,'rgba(255,120,50,.12)');sun.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=sun;x.fillRect(0,0,W,H);
       if(glow>.01){const cg=x.createRadialGradient(W/2,H*.52,0,W/2,H*.52,Math.max(W,H)*.65);cg.addColorStop(0,hexA(hue,.2*glow));cg.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=cg;x.fillRect(0,0,W,H);glow*=.95}
       x.save();x.globalCompositeOperation='lighter';x.translate(W*.18,H*.8);x.rotate(Math.sin(t*.22)*.5);const bg=x.createLinearGradient(0,0,0,-H*1.1);bg.addColorStop(0,'rgba(255,222,165,.09)');bg.addColorStop(1,'rgba(255,222,165,0)');x.fillStyle=bg;x.beginPath();x.moveTo(-3,0);x.lineTo(-H*.16,-H*1.1);x.lineTo(H*.16,-H*1.1);x.lineTo(3,0);x.fill();x.restore();
       const ox=Math.sin(t*.06);
-      for(const R of ridge){x.fillStyle=R.col;x.beginPath();x.moveTo(0,H);for(const [u,v] of R.pts)x.lineTo(u*W+ox*R.par,v*H);x.lineTo(W,H);x.fill();
-        if(R.L===0){x.strokeStyle='rgba(255,170,90,.16)';x.lineWidth=1;x.beginPath();R.pts.forEach(([u,v],i)=>i?x.lineTo(u*W+ox*R.par,v*H):x.moveTo(u*W+ox*R.par,v*H));x.stroke()}}
+      for(const R of ridge){x.fillStyle=R.col;x.beginPath();x.moveTo(-20,H);for(const [u,v] of R.pts)x.lineTo(u*W+ox*R.par,v*H);x.lineTo(W+20,H);x.fill();
+        if(R.L<2){x.strokeStyle=R.L?'rgba(255,170,90,.12)':'rgba(255,184,110,.4)';x.lineWidth=1;x.beginPath();R.pts.forEach(([u,v],i)=>i?x.lineTo(u*W+ox*R.par,v*H):x.moveTo(u*W+ox*R.par,v*H));x.stroke()}}
       const fog=x.createLinearGradient(0,H*.62,0,H);fog.addColorStop(0,'rgba(22,30,34,0)');fog.addColorStop(1,'rgba(22,30,34,.7)');x.fillStyle=fog;x.fillRect(0,H*.6,W,H*.4);
       x.globalCompositeOperation='lighter';
       for(const a of ash){a.y+=.0005*a.z+.00015;a.x+=Math.sin(t*.6+a.s)*.0004*a.z+.00018;if(a.y>1.02||a.x>1.02){Object.assign(a,flake(false));a.x=Math.random()*1.1-.1}

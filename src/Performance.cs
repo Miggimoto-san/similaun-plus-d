@@ -176,12 +176,45 @@ static partial class Program
         return new { ok = true, restart = limit != Load.Limit, model = TextModel };
     }
 
-    static void MakeModel(string size)
+    // Similaun+D writes with its own model, a small recipe on top of a DeepSeek model. It makes that recipe itself whenever it is
+    // missing: after copying the folder, after an update, or when somebody has tidied up in Ollama. This takes less than a second.
+    static readonly object modelLock = new object();
+    static void EnsureModel()
     {
-        string source = Path.Combine(Root, @"source\Modelfile");
-        if (!File.Exists(source)) throw new UserError("The Modelfile was not found next to Similaun+D. Run Setup again to change the text model.");
-        string text = File.ReadAllText(source);
-        text = Regex.Replace(text, @"^FROM .*$", "FROM deepseek-r1:" + size, RegexOptions.Multiline);
+        lock (modelLock)
+        {
+            var names = ModelNames();
+            if (names == null || names.Contains(Model + ":latest")) return; // null: Ollama did not say, so the request itself will show
+            string size = new[] { TextModel, "8b", "14b", "1.5b" }.FirstOrDefault(x => names.Contains("deepseek-r1:" + x));
+            if (size != null) { MakeModel(size); TextModel = size; }
+            else
+            {
+                // No DeepSeek under its usual name: the recipe of another Similaun+ version contains the same model.
+                string other = names.FirstOrDefault(n => Regex.IsMatch(n, "^(similaun|transy)"));
+                if (other == null) throw new UserError("The DeepSeek model is not on this computer any more. Please run the Similaun+D Setup again: it downloads only what is missing, and your chats stay.");
+                MakeModel(TextModel, other);
+            }
+            names = ModelNames();
+            if (names != null && !names.Contains(Model + ":latest")) throw new UserError("The text model could not be prepared in Ollama. Please run the Similaun+D Setup again; your chats stay.");
+        }
+    }
+
+    static HashSet<string> ModelNames()
+    {
+        try
+        {
+            var r = (HttpWebRequest)WebRequest.Create(Ollama + "/api/tags"); r.Proxy = null; r.Timeout = 5000;
+            using (var res = r.GetResponse()) using (var rd = new StreamReader(res.GetResponseStream()))
+                return new HashSet<string>(Regex.Matches(rd.ReadToEnd(), "\"name\":\"([^\"]+)\"").Cast<Match>().Select(x => x.Groups[1].Value));
+        }
+        catch { return null; }
+    }
+
+    static void MakeModel(string size, string from = null)
+    {
+        string source = Path.Combine(Root, @"source\Modelfile"), text;
+        try { text = File.ReadAllText(source); } catch { text = Encoding.UTF8.GetString(Resource("Modelfile")).TrimStart('\uFEFF'); } // the copy inside the program
+        text = Regex.Replace(text, @"^FROM .*$", "FROM " + (from ?? "deepseek-r1:" + size), RegexOptions.Multiline);
         text = Regex.Replace(text, @"num_ctx \d+", "num_ctx " + ContextTokens);
         text = Regex.Replace(text, @"num_gpu \d+", "num_gpu " + Load.FullLayers);
         text = Regex.Replace(text, @"num_thread \d+", "num_thread " + Load.Threads);
