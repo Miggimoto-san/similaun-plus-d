@@ -1,6 +1,6 @@
 **Download:** Similaun-Plus-D-Setup.exe below (Windows 10/11, 64 bit). Installation about 15 to 35 minutes, depending on your internet connection. The file is not signed: if Windows warns, click **More info → Run anyway**.
 
-SHA-256: `17ad44e741ab00a2ae881fd0ae6608116f472f1690e18612e98b46dbbc66a41f`
+SHA-256: `8a5580fc3d1066f0316be9996a1183fc86571da2b64e53b44f043b46f930f969`
 
 [English](#english) · [Deutsch](#deutsch) · [Italiano](#italiano)
 
