@@ -269,7 +269,7 @@ setInterval(()=>renderPane(true),5000);
     ...group('Fun',entry('star','Play Similaun+D Beat',away(()=>game.open()),'1 minute'),sound,dance,moving),
     ...group('Help',entry('info','Welcome tour',away(()=>tour.start()),'7 steps')));
   // The author at the very top, like the account card in a phone's settings.
-  const hero=entry('author','About the author',away(()=>showAuthor()),'Who made Similaun+D · LinkedIn, GitHub, YouTube');hero.classList.add('hero');const hs=el('section','sec hero-sec');hs.append(hero);menu.prepend(hs);  open.onpointerdown=()=>{open.was=menu.matches(':popover-open')};open.onclick=()=>{if(open.was)menu.hidePopover();else menu.showPopover();open.was=false}; // a second click closes the menu
+  const hero=entry('author','About the author',away(()=>showAuthor()),'Who made Similaun+D · LinkedIn, GitHub, YouTube');hero.classList.add('hero');const hs=el('section','sec hero-sec');hs.append(hero);menu.prepend(hs);  open.onpointerdown=()=>{open.was=menu.matches(':popover-open')};open.onclick=()=>{if(open.was||menu.matches(':popover-open'))menu.hidePopover();else menu.showPopover();open.was=false}; // a second click closes the menu
   menu.addEventListener('toggle',e=>{const on=e.newState==='open';open.setAttribute('aria-expanded',on);if(!on)return;
     const r=open.getBoundingClientRect();menu.style.left=Math.max(12,Math.min(r.left,innerWidth-menu.offsetWidth-12))+'px';menu.style.top=Math.max(12,r.top-menu.offsetHeight-8)+'px'});
 })();
