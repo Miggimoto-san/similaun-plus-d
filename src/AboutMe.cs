@@ -31,6 +31,9 @@ partial class Program
         catch { }
     }
 
+    // The three examples, for the EN / DE / IT choice in the About me window. The page swaps only an untouched example.
+    static object MemoryExamples() { return new { en = MemoryExample("en"), de = MemoryExample("de"), it = MemoryExample("it") }; }
+
     static string MemoryExample(string lang)
     {
         if (lang == "de") return

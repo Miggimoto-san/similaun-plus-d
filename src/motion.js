@@ -441,6 +441,8 @@ const game=(()=>{
     miss:()=>{hiss(240,{f:1400,type:'bandpass',q:3,vol:.055,verb:.25});tone(70,260,{vol:.08,slide:.6})},
     whoosh:()=>hiss(520,{f:300,to:2600,type:'bandpass',q:1.3,vol:.026,verb:.4}),
     tick:n=>{fm(n>1?1318.5:1760,{dur:.5,ratio:1,index:.6,vol:.075,verb:.6,echo:.25});tone(n>1?110:146.8,300,{vol:.09,slide:.7})},
+    // The last ten seconds: one bright bell each second, a little higher every time; the last three ring twice.
+    last:n=>{const f=1318.5*Math.pow(2,(10-n)/12);fm(f,{dur:.45,ratio:2,index:.8,vol:.075,verb:.35,echo:.1});if(n<=3)fm(f*1.5,{at:.12,dur:.4,ratio:2,index:.8,vol:.06,verb:.35})},
     start:()=>{hiss(650,{f:200,to:5000,type:'lowpass',q:6,vol:.08,rise:true,verb:.4});tone(55,900,{vol:.22,slide:.5,at:.6});fm(587.33,{at:.62,dur:1.4,ratio:3.5,index:3,vol:.07,verb:.6,echo:.35})},
     end:record=>{const ch=record?[50,57,62,65,69,74]:[50,57,62,65];ch.forEach((m,k)=>fm(hz(m+12),{at:k*.09,dur:2.2,ratio:2,index:1.6,vol:.045,verb:.6,echo:.25}));PROG[0].ch.forEach(m=>pad(m,.05,3.2,.025))},
     sparkle:()=>[1568,2093,2637,3136,3951].forEach((f,k)=>fm(f,{at:k*.06,dur:.3,ratio:3,index:1,vol:.028,verb:.5}))};
@@ -454,6 +456,57 @@ const game=(()=>{
       for(const [fr,q,amp] of F){const bp=c.createBiquadFilter(),ga=c.createGain();bp.type='bandpass';bp.frequency.value=fr;bp.Q.value=q;ga.gain.value=amp;o.connect(bp).connect(ga).connect(g)}
       route(g,'fx',{verb:.3});o.start(a);o.stop(b+.05);vib.start(a);vib.stop(b+.05)};
     sing(0,.09,760,820,I);sing(.12,.26,880,1320,I);sing(.4,.32,1320,760,E);later(sfx.sparkle,740)}
+  // One cheer for every combo level, ×2 to ×8, sung by the clown in Japanese. Syllables: [consonant, vowel, seconds, pitch at the start, pitch at the end].
+  const CHEERS=[
+    ['WAAI!','わーい！',[['w','a',.24,720,1050],['','i',.2,1050,900]]],
+    ['YATTA!','やったー！',[['y','a',.13,760,820],['tt','a',.34,1120,860]]],
+    ['SUGOI!','すごい！',[['s','u',.08,740,760],['g','o',.16,900,1120],['','i',.24,1120,820]]],
+    ['IKUZO!','いくぞー！',[['','i',.09,780,820],['k','u',.09,860,900],['z','o',.36,1180,900]]],
+    ['KAKKOII!','かっこいい！',[['k','a',.1,800,840],['kk','o',.14,1080,1160],['','i',.34,1250,880]]],
+    ['SAIKOU!','さいこう！',[['s','a',.13,840,900],['','i',.1,940,980],['k','o',.4,1300,1000]]],
+    ['BANZAI!','ばんざーい！',[['b','a',.14,860,960],['n','n',.09,960,980],['z','a',.3,1240,1420],['','i',.3,1420,960]]]];
+  const VOWEL={a:[900,1500,3000],i:[330,2750,3450],u:[400,1350,2750],e:[580,2250,2950],o:[540,980,2850],n:[300,1200,2500]};
+  // One voice sings the whole word: its three resonances glide from vowel to vowel, short gaps and puffs of noise make the consonants.
+  function cheer(level){
+    if(!A)return;const c=A.c,t0=c.currentTime+.03,word=CHEERS[Math.max(0,Math.min(CHEERS.length-1,level-2))][2];
+    const o=c.createOscillator(),vib=c.createOscillator(),vg=c.createGain(),g=c.createGain();o.type='sawtooth';vib.frequency.value=7.5;vg.gain.value=22;vib.connect(vg).connect(o.frequency);
+    const F=[[5,3],[8,2.2],[9,1.3]].map(([q,amp])=>{const bp=c.createBiquadFilter(),ga=c.createGain();bp.type='bandpass';bp.Q.value=q;ga.gain.value=amp;o.connect(bp).connect(ga).connect(g);return bp.frequency});
+    g.gain.setValueAtTime(.0001,t0);let t=t0;
+    word.forEach(([cons,v,dur,f0,f1],k)=>{
+      const gap={tt:.13,kk:.13,t:.05,k:.05,g:.03,b:.03,s:.09,z:.06}[cons]||0,at=t-c.currentTime;
+      if(gap){g.gain.setTargetAtTime(.0001,t,.008);
+        if(cons==='s'||cons==='z')hiss(gap*1000+30,{f:cons==='s'?6200:4600,vol:.035,at});
+        else hiss(26,{f:/t/.test(cons)?4200:/k/.test(cons)?2400:900,type:'bandpass',q:1.2,vol:/b|g/.test(cons)?.04:.09,at:at+gap-.02});
+        t+=gap}
+      const start=cons==='w'?VOWEL.u:cons==='y'?VOWEL.i:VOWEL[v];
+      F.forEach((p,j)=>{if(!k||gap||cons)p.setValueAtTime(start[j],t);p.linearRampToValueAtTime(VOWEL[v][j],t+Math.min(.07,dur*.6));p.setValueAtTime(VOWEL[v][j],t+dur-.005)});
+      o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+      g.gain.setTargetAtTime(cons==='n'?.045:.09,t,.012);t+=dur});
+    g.gain.setTargetAtTime(.0001,t-.05,.03);route(g,'fx',{verb:.35,echo:.12});o.start(t0);vib.start(t0);o.stop(t+.25);vib.stop(t+.25);
+    if(level>=5)[2093,2637,3136].forEach((f,k)=>fm(f,{at:t-c.currentTime+k*.06,dur:.3,ratio:3,index:1,vol:.022,verb:.5}))}
+
+  // ---- the fire: from combo ×3 the combo display burns, and the flame grows with every level up to ×8. Gold and orange, moving softly, never blinking.
+  const fire=(()=>{
+    let cv,x,W=0,H=0,dpr=1,raf=0,last=0,due=0,heat=0,want=0,bits=[],glow=null;
+    function sprite(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,205,110,.85)');r.addColorStop(.35,'rgba(255,140,40,.42)');r.addColorStop(.7,'rgba(230,84,18,.12)');r.addColorStop(1,'rgba(200,60,10,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return c}
+    function make(){cv=el('canvas','fire');cv.setAttribute('aria-hidden','true');x=cv.getContext('2d');glow=glow||sprite();bits=[];heat=want=0;last=0;raf=requestAnimationFrame(draw);return cv}
+    function level(m){want=m<3?0:(m-2)/6;const c=shown.mult?.parentNode;if(c){c.classList.toggle('burning',m>=3);c.style.setProperty('--heat',want.toFixed(2))}}
+    function draw(now){
+      raf=requestAnimationFrame(draw);const dt=Math.min(.05,(now-(last||now))/1000);last=now;heat+=(want-heat)*Math.min(1,dt*(want>heat?5:3));
+      if(heat<.02&&!bits.length){if(W){x.clearRect(0,0,W,H)}return}
+      const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;if(w!==W||h!==H){dpr=Math.min(2,devicePixelRatio||1);W=w;H=h;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)}
+      x.clearRect(0,0,W,H);
+      // The canvas is wider than the display by 40 px on each side; its lower edge is the lower edge of the display.
+      const cw=W-80,tall=H*(.56+.5*heat),still=reduced();
+      if(still){x.globalAlpha=.25+.45*heat;const r=cw*(.7+.5*heat);x.drawImage(glow,W/2-r/2,H-tall,r,tall);x.globalAlpha=1;return}
+      if(want>0){due+=dt*(75+85*heat);while(due>1){due--;const u=Math.random()*2-1;bits.push({x:W/2+u*cw*.48,y:H-6-Math.random()*14,u,age:0,life:.45+Math.random()*.45,r:(13+22*heat)*(.7+Math.random()*.6),v:tall*(1.05-.5*Math.abs(u))*(.75+Math.random()*.5),p:Math.random()*7})}}
+      x.globalCompositeOperation='lighter';
+      for(let i=bits.length-1;i>=0;i--){const b=bits[i];b.age+=dt;const k=b.age/b.life;if(k>=1){bits.splice(i,1);continue}
+        b.y-=b.v*dt/b.life*.9*(1-.35*k);b.x+=(Math.sin(now*.006+b.p+b.y*.03)*26-b.u*cw*.32*k)*dt;
+        const r=b.r*(1.15-.85*k);x.globalAlpha=Math.min(1,k*6)*(1-k)*(.68+.12*heat);x.drawImage(glow,b.x-r,b.y-r*1.5,r*2,r*3)}
+      x.globalAlpha=1;x.globalCompositeOperation='source-over'}
+    function stop(){cancelAnimationFrame(raf);cv=null;W=H=0;bits=[]}
+    return{make,level,stop}})();
 
   // ---- the scene: a dusk sky with a low sun, three mountain ranges (the farthest with one sharp peak, the Similaun), a searchlight, fog, drifting ash and snow, sparks and shockwaves
   const scene=(()=>{
@@ -512,11 +565,12 @@ const game=(()=>{
       if(!x){x=nx;y=ny}const peak=Math.min(y,ny)-70-Math.random()*40;
       box.animate([{transform:`translate(${x}px,${y}px)`},{transform:`translate(${(x+nx)/2}px,${peak}px)`},{transform:`translate(${nx}px,${ny}px)`}],{duration:ms,easing:'cubic-bezier(.3,.7,.4,1)',fill:'forwards'});x=nx;y=ny}
     function move(name,pose,ms=520){if(!img)return;set(pose);hold=performance.now()+ms;img.animate(MOVE[name],{duration:ms,easing:'ease-in-out'})}
-    function good(){n++;if(n%15===0){flip();return}const [m,p]=GOOD[Math.floor(Math.random()*GOOD.length)];move(m,p)}
+    function good(up){n++;if(n%15===0){flip(up);return}if(up){cheer(up);shout(up,true)}const [m,p]=GOOD[Math.floor(Math.random()*GOOD.length)];move(m,p)}
     function bad(){const [m,p]=BAD[Math.floor(Math.random()*BAD.length)];move(m,p,620)}
-    function flip(){const back=Math.random()<.5;set('up');hold=performance.now()+1000;
+    function shout(up,small){const [a,b]=up?CHEERS[up-2]:['JIPPIEH!','やったー！'],m=el('div','manga'+(small?' small':''));m.append(el('b','',a),el('small','',b));const side=x>innerWidth/2+40?-1:1,off=small?135:185;m.style.left=Math.max(130,Math.min(innerWidth-130,x+side*off))+'px';m.style.top=(y+4)+'px';/* beside the clown: the combo display above stays free */root.append(m);later(()=>m.remove(),1300)}
+    function flip(up){const back=Math.random()<.5;set('up');hold=performance.now()+1000;
       img.animate([{transform:'none'},{transform:'translateY(-40px) scale(1.1,.9)',offset:.15},{transform:`translateY(-90px) rotate(${back?-180:180}deg)`,offset:.5},{transform:`translateY(-30px) rotate(${back?-360:360}deg)`,offset:.85},{transform:'translateY(0) scale(1.15,.85)',offset:.93},{transform:'none'}],{duration:900,easing:'ease-in-out'});
-      jippie();scene.burst(x,y,'#ffcf6b',40);const m=el('div','manga');m.append(el('b','','JIPPIEH!'),el('small','','やったー！'));m.style.left=x+'px';m.style.top=(y-110)+'px';root.append(m);later(()=>m.remove(),1300)}
+      if(up)cheer(up);else jippie();scene.burst(x,y,'#ffcf6b',40);shout(up)}
     function reset(){n=0}
     function drop(){clearInterval(tick);box=img=null;x=0}
     return{make,to,good,bad,reset,drop,get el(){return box}};
@@ -527,9 +581,9 @@ const game=(()=>{
     b.onclick=()=>{if(!allowed()){localStorage.sound='on';localStorage[key]='on'}else localStorage[key]=localStorage[key]==='off'?'on':'off';root.querySelectorAll('.corner button[aria-pressed]').forEach(x=>x.mark());mix()};b.mark=mark;mark();return b}
   function open(){
     if(root)return;root=el('div','game');root.setAttribute('role','dialog');root.setAttribute('aria-label','Similaun+D Beat');
-    const hud=el('div','hud');hud.append(cell('score','Score','0'),cell('mult','Combo','×1'),cell('time','Time','60'));bar=el('div','bar');bar.append(el('i'));
-    const grid=el('div','pads');pads=COLORS.map((c,i)=>{const p=el('button','pad');p.type='button';p.style.setProperty('--c',c);p.setAttribute('aria-label',NAMES[i]+', key '+KEYS[i]);
-      p.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+GLYPHS[i]+'</svg>');p.append(el('span','',KEYS[i]));
+    const hud=el('div','hud');hud.append(cell('score','Score','0'),cell('mult','Combo','×1'),cell('time','Time','60'));const seat=el('div','seat');shown.mult.parentNode.replaceWith(seat);seat.append(fire.make(),shown.mult.parentNode);bar=el('div','bar');bar.append(el('i'));
+    const grid=el('div','pads');pads=COLORS.map((c,i)=>{const p=el('button','pad');p.type='button';p.style.setProperty('--c',c);p.setAttribute('aria-label',NAMES[i]+', key '+KEYS[i]+' or '+ROWS[i].toUpperCase());
+      p.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+GLYPHS[i]+'</svg>');p.append(el('span','',KEYS[i]),el('span','alt',ROWS[i].toUpperCase()));
       p.onpointerdown=e=>{e.preventDefault();press(i)};grid.append(p);return p});
     stage=el('div','stage');stage.append(hud,bar,grid);
     const corner=el('div','corner'),quit=icon(el('button','','Close'),'x');quit.type='button';quit.onclick=close;
@@ -542,16 +596,16 @@ const game=(()=>{
   function show(...parts){card.replaceChildren(el('div'));card.firstChild.append(...parts);card.hidden=false}
   function buttons(...list){const r=el('div','buttons');for(const [text,fn,main] of list){const b=el('button',main?'main':'',text);b.type='button';b.onclick=fn;r.append(b)}return r}
   function title(text){const h=el('h2');[...text].forEach((ch,k)=>{const sp=el('span','',ch);sp.style.animationDelay=(k*.07)+'s';h.append(sp)});return h}
-  function keysHint(){const k=el('div','keys');k.append('Keys',...[...KEYS].map(c=>el('kbd','',c)),'· M music · Esc');return k}
+  function keysHint(){const k=el('div','keys');k.append('Keys',...[...KEYS].map(c=>el('kbd','',c)),'or',...[...ROWS.toUpperCase()].map(c=>el('kbd','',c)),'· M music');return k}
   function welcome(){const best=+localStorage.gameBest||0;
     const mascot=el('img','mascot');mascot.src=clown.url('thumbs');mascot.alt='';
-    show(mascot,el('div','over','Similaun+D · Signal run'),title('Beat'),el('p','','A signal lights up with the beat and the clown jumps onto it. Tap it before the next one lights up. Fast taps score more, hits in a row multiply your points, every 15th hit earns a flip.'),el('p','','One minute. The beat gets faster.'+(best?' Your record: '+best.toLocaleString()+' points.':'')),keysHint(),buttons(['Start',start,1],['Close',close]));card.querySelector('.main').focus()}
+    show(mascot,el('div','over','Similaun+D · Signal run'),title('Beat'),el('p','','A signal lights up with the beat and the clown jumps onto it. Tap it before the next one lights up. Fast taps score more, hits in a row raise the combo: from ×3 it catches fire. Every 15th hit earns a flip.'),el('p','','One minute. The beat gets faster.'+(best?' Your record: '+best.toLocaleString()+' points.':'')),keysHint(),buttons(['Start',start,1],['Close',close]));card.querySelector('.main').focus()}
   function start(){
     audio();A?.c.resume?.();mix();droneLevel(.035);
-    s={run:false,score:0,combo:0,best:0,hits:0,miss:0,wrong:0,lit:-1,got:true,next:0,beats:0};disp=0;buddy.reset();paint(0);pads.forEach(p=>p.className='pad');
+    s={run:false,score:0,combo:0,best:0,hits:0,miss:0,wrong:0,lit:-1,got:true,next:0,beats:0,level:0,called:11};disp=0;buddy.reset();paint(0);pads.forEach(p=>p.className='pad');
     let n=3;const count=()=>{if(!s)return;if(!n){card.hidden=true;s.run=true;s.start=performance.now();sfx.start();requestAnimationFrame(loop);return}show(el('div','ready','Get ready'),el('div','count',String(n)));sfx.tick(n);n--;later(count,700)};count()}
-  function paint(t){disp+=(s.score-disp)*.25;if(Math.abs(s.score-disp)<1)disp=s.score;shown.score.textContent=Math.round(disp).toLocaleString();shown.mult.textContent='×'+mult();
-    const left=Math.max(0,Math.ceil((LEN-t)/1000));shown.time.textContent=left;shown.time.parentNode.classList.toggle('low',!!s.run&&left<=10);bar.firstChild.style.transform='scaleX('+Math.max(0,1-t/LEN)+')'}
+  function paint(t){disp+=(s.score-disp)*.25;if(Math.abs(s.score-disp)<1)disp=s.score;shown.score.textContent=Math.round(disp).toLocaleString();shown.mult.textContent='×'+mult();if(s.level!==mult())fire.level(s.level=mult());
+    const left=Math.max(0,Math.ceil((LEN-t)/1000));if(s.run&&left&&left<s.called){s.called=left;sfx.last(left)}shown.time.textContent=left;shown.time.parentNode.classList.toggle('low',!!s.run&&left<=10);bar.firstChild.style.transform='scaleX('+Math.max(0,1-t/LEN)+')'}
   const mult=()=>Math.min(8,1+Math.floor(s.combo/5));
   function loop(now){
     if(!s||!s.run)return;const t=now-s.start;
@@ -571,13 +625,13 @@ const game=(()=>{
     if(i===s.lit&&!s.got){
       s.got=true;s.hits++;const before=mult();s.combo++;s.best=Math.max(s.best,s.combo);
       const quick=Math.max(0,1-(t-s.at)/gap(s.at)),points=Math.round((100+150*quick)*mult());s.score+=points;
-      pads[i].classList.remove('lit');restart(pads[i],'hit');scene.burst(x,y,COLORS[i],20+mult()*3);scene.kick(2+mult()*.6);sfx.hit(i);pop(i,'+'+points,'#fff4dc');buddy.good();
+      pads[i].classList.remove('lit');restart(pads[i],'hit');scene.burst(x,y,COLORS[i],20+mult()*3);scene.kick(2+mult()*.6);sfx.hit(i);pop(i,'+'+points,'#fff4dc');buddy.good(mult()>before?mult():0);
       if(mult()>before){later(()=>pop(i,'×'+mult(),'#ffcf6b'),180);sfx.combo();scene.kick(9);restart(root.querySelector('.hud .mult'),'up')}}
     else{s.wrong++;s.combo=0;s.score=Math.max(0,s.score-50);restart(pads[i],'wrong');scene.burst(x,y,'#8d979e',8);scene.kick(10);sfx.wrong();pop(i,'−50','#c9ced2');buddy.bad()}
     paint(t)}
   function missed(){s.miss++;s.combo=0;const i=s.lit;pads[i].classList.remove('lit');pop(i,'missed','#8d979e');sfx.miss();buddy.bad()}
   function finish(){
-    s.run=false;pads.forEach(p=>p.classList.remove('lit'));shown.time.parentNode.classList.remove('low');droneLevel(.09);
+    s.run=false;fire.level(0);pads.forEach(p=>p.classList.remove('lit'));shown.time.parentNode.classList.remove('low');droneLevel(.09);
     const best=+localStorage.gameBest||0,record=s.score>best;if(record)localStorage.gameBest=s.score;
     const share=s.beats?Math.round(100*s.hits/s.beats):0,grade=share>=92?'S':share>=80?'A':share>=65?'B':share>=45?'C':'D';
     const stat=(label,value)=>{const d=el('div');d.append(el('small','',label),el('b','',value));return d},stats=el('div','stats');stats.append(stat('Caught',share+' %'),stat('Streak',String(s.best)),stat('Wrong',String(s.wrong)));
@@ -589,9 +643,10 @@ const game=(()=>{
     if(document.querySelector('canvas.show'))return;
     if(e.key==='Escape'){e.preventDefault();close();return}
     if((e.key==='m'||e.key==='M')&&!e.ctrlKey){e.preventDefault();root.querySelector('.corner button').click();return}
+    if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return; // a held key counts once
     const i=Math.max(KEYS.indexOf(e.key),ROWS.indexOf(e.key.toLowerCase()));if(i>=0&&e.key.length===1&&s?.run){e.preventDefault();press(i)}}
   function away(){if(document.hidden&&s?.run){s.run=false;s.paused=performance.now()-s.start;droneLevel(.09);show(el('h2','','Paused'),buttons(['Continue',()=>{card.hidden=true;s.start=performance.now()-s.paused;s.run=true;droneLevel(.035);requestAnimationFrame(loop)},1],['Close',close]))}}
-  function close(){timers.forEach(clearTimeout);timers=[];s=null;buddy.drop();scene.stop();stage=null;root?.remove();root=null;document.removeEventListener('keydown',key);document.removeEventListener('visibilitychange',away);A?.c.close?.();A=null;$('input')?.focus()}
+  function close(){timers.forEach(clearTimeout);timers=[];s=null;buddy.drop();fire.stop();scene.stop();stage=null;root?.remove();root=null;document.removeEventListener('keydown',key);document.removeEventListener('visibilitychange',away);A?.c.close?.();A=null;$('input')?.focus()}
   return{open,close};
 })();
 

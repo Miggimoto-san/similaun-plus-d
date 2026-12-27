@@ -166,7 +166,13 @@ function answerTools(bar,m){
 $('memory').onclick=async()=>{
   const d=dialog('panel'),t=el('textarea');t.setAttribute('aria-label','Notes about you');
   try{t.value=(await call('/api/memory')).text}catch(e){say(e.message);return}
-  d.append(el('h2','','About me'),el('p','soft','Similaun+D reads these notes when it writes for you, but not for translations. Replace the parts in [square brackets] with your own words: they are only examples and are never used. The notes stay on this computer and are never used for a web search. Only the first 2,700 characters count.'),t);
+  d.append(el('h2','','About me'),el('p','soft','Similaun+D reads these notes when it writes for you, but not for translations. Replace the parts in [square brackets] with your own words: they are only examples and are never used. The notes stay on this computer and are never used for a web search. Only the first 2,700 characters count.'));
+  // The example text in English, German or Italian. Only an untouched example is swapped: notes of your own always stay.
+  try{const ex=await call('/api/memory/examples'),flat=v=>v.replace(/\r/g,'').trim(),bar=el('div','row exlang'),pick=el('div','choice'),hint=el('span','soft');pick.setAttribute('role','radiogroup');pick.setAttribute('aria-label','Language of the example text');
+    const mark=()=>{const now=flat(t.value);let on='';for(const l in ex)if(flat(ex[l])===now)on=l;const free=!!on||!now;for(const b of pick.children){b.setAttribute('aria-checked',b.value===on);b.disabled=!free}hint.textContent=free?'Example text':'Your own notes: the example can’t replace them'};
+    for(const [l,label,name] of [['en','EN','English'],['de','DE','Deutsch'],['it','IT','Italiano']]){const b=el('button','',label);b.type='button';b.value=l;b.title=name;b.setAttribute('role','radio');b.setAttribute('aria-label',name);b.onclick=()=>{t.value=ex[l];t.scrollTop=0;t.dispatchEvent(new Event('input'))};pick.append(b)}
+    t.addEventListener('input',mark);mark();bar.append(pick,hint);d.append(bar)}catch{}
+  d.append(t);
   const row=el('div','buttons'),count=el('span','soft');const n=()=>count.textContent=t.value.length.toLocaleString()+' characters';t.oninput=n;n();
   row.append(count,btn('x','Cancel','plain',()=>d.close()),btn('save','Save','main',async()=>{try{await call('/api/memory',{method:'POST',body:t.value});d.close();say('Your notes are saved.')}catch(e){count.textContent=e.message}}));
   d.append(row);d.showModal();t.setSelectionRange(0,0);t.scrollTop=0;

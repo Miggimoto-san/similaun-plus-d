@@ -220,6 +220,7 @@ static partial class Program
             else if (path == "/api/author" && method == "GET") { var text = AuthorFile("About-the-author.txt"); ReplyJson(c, new { text = text == null ? "" : Encoding.UTF8.GetString(text).TrimStart('\uFEFF'), photo = AuthorFile("About-the-author.jpg") != null, stamp = DateTime.Now.Ticks, editable = !Sealed && File.Exists(Path.Combine(Root, "About-the-author.txt")), file = Path.Combine(Root, "About-the-author.txt") }); }
             else if (path == "/api/author/edit" && method == "POST") { if (Sealed) throw new UserError("This copy of Similaun+D was installed with Setup: the text about the author is part of the program."); Process.Start("notepad.exe", "\"" + Path.Combine(Root, "About-the-author.txt") + "\""); ReplyJson(c, new { ok = true }); }
             else if (path == "/api/memory" && method == "GET") ReplyJson(c, new { text = Memory(), used = MemoryNotes().Length });
+            else if (path == "/api/memory/examples" && method == "GET") ReplyJson(c, MemoryExamples());
             else if (path == "/api/memory" && method == "POST") { File.WriteAllText(MemoryFile, Body(c), new UTF8Encoding(false)); ReplyJson(c, new { ok = true }); }
             else if (path == "/api/extract" && method == "POST")
             {
