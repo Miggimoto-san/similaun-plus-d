@@ -60,7 +60,9 @@ static class Pictures
 
     public static void Forget(string chatFile)
     {
-        try { foreach (Match m in Regex.Matches(File.ReadAllText(chatFile, Encoding.UTF8), "\"pic\":\"([0-9a-f]{32})\"")) foreach (string f in Directory.GetFiles(dir, m.Groups[1].Value + ".*")) File.Delete(f); } catch { }
+        // A picture can also be in another chat ("Start new chat here"): then it stays.
+        string others = ""; try { others = string.Join("\n", Directory.GetFiles(Path.GetDirectoryName(chatFile), "*.json").Where(f => !f.Equals(chatFile, StringComparison.OrdinalIgnoreCase)).Select(f => File.ReadAllText(f, Encoding.UTF8))); } catch { return; }
+        try { foreach (Match m in Regex.Matches(File.ReadAllText(chatFile, Encoding.UTF8), "\"pic\":\"([0-9a-f]{32})\"")) if (!others.Contains(m.Groups[1].Value)) foreach (string f in Directory.GetFiles(dir, m.Groups[1].Value + ".*")) File.Delete(f); } catch { }
     }
 
     public static bool Is(string name) { return Regex.IsMatch(name ?? "", @"\.(png|jpe?g|jfif|bmp|tiff?|gif|webp|heic|heif|avif)$", RegexOptions.IgnoreCase); }

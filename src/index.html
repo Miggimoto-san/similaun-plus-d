@@ -445,6 +445,10 @@ dialog input:not([type=file]),dialog select,dialog textarea{border-radius:10px}
 #empty .quote{margin:34px 0 0;font-size:13.5px;color:var(--soft);font-style:italic;max-width:62ch}
 #empty .local{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:13px;color:var(--soft)}#empty .local::before{margin:0;color:var(--accent)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}dialog[open]{animation:none}}
+/* buttons under every message */
+.msg.user{flex-direction:column;align-items:flex-end}.msg>.tools{opacity:.6;transition:opacity .15s}.msg:hover>.tools,.msg:focus-within>.tools,.msg:last-child>.tools{opacity:1}
+.versions{display:inline-flex;align-items:center;font-size:12.5px;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}.versions button{margin:0;padding:3px 6px}.versions button:disabled{opacity:.3;cursor:default}
+.editing{width:100%;border:1px solid var(--accent);border-radius:16px;background:var(--panel);padding:12px 14px}.editing textarea{display:block;min-height:0;max-height:50vh}.editing p{margin:6px 4px 0}.editing .buttons{margin-top:8px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -606,7 +610,7 @@ function renderList(){
 }
 
 function paint(node,m,live){
-  if(m.role==='user'){const t=el('div','text',m.content),shots=(m.files||[]).filter(f=>f.pic);if(shots.length){const s=el('div','sent');s.append(...shots.map(f=>thumb(f,true)));t.prepend(s)}for(const f of (m.files||[]).filter(f=>!f.pic)){const c=el('div','chip');c.append(el('b','',f.name),words(f.text).toLocaleString()+' words');t.append(document.createElement('br'),c)}node.className='msg user';node.replaceChildren(t);return}
+  if(m.role==='user'){const t=el('div','text',m.content),shots=(m.files||[]).filter(f=>f.pic);if(shots.length){const s=el('div','sent');s.append(...shots.map(f=>thumb(f,true)));t.prepend(s)}for(const f of (m.files||[]).filter(f=>!f.pic)){const c=el('div','chip');c.append(el('b','',f.name),words(f.text).toLocaleString()+' words');t.append(document.createElement('br'),c)}node.className='msg user';node.replaceChildren(t);messageTools(node,m);return}
   const openThink=node.querySelector('details')?.open;
   node.className='msg';node.replaceChildren();
   if(m.think){const d=el('details');d.open=!!openThink;d.append(el('summary','','Reasoning'),el('div','',m.think.trim()));node.append(d)}
@@ -616,8 +620,7 @@ function paint(node,m,live){
   if(m.sources?.length){const s=el('div','sources','Sources'),ol=el('ol');
     for(const x of m.sources){const li=el('li'),a=el('a','',x.title||x.url);if(/^https?:/.test(x.url))a.href=x.url;a.title=x.url;li.append(a);ol.append(li)}s.append(ol);node.append(s)}
   if(m.note)node.append(el('div','note',m.note));if(m.check)node.append(el('div','note',m.check));if(m.parts>1)node.append(el('div','soft','Long text, handled in '+m.parts+' parts.'));
-  if(m.content&&!live){const bar=el('div','tools'),b=icon(el('button','','Copy'),'copy');
-    b.onclick=async()=>{await navigator.clipboard.writeText(m.content.trim());icon(b,'check').textContent='Copied';setTimeout(()=>icon(b,'copy').textContent='Copy',1500)};bar.append(b);answerTools(bar,m);node.append(bar)}
+  if(!live)messageTools(node,m);
 }
 
 // Shown on the empty page, one after another, so none comes back before all have been seen. Sayings from other languages are translated.
@@ -658,12 +661,13 @@ function save(c){
   return saving=saving.then(async()=>{try{const r=await api('/api/chats',{method:'POST',body});if(!r.ok)throw 0}catch{$('state').className='';$('state').textContent='Chat could not be saved'}});
 }
 
+const titleOf=text=>text.split('\n').filter(l=>l.trim()).slice(0,2).join(' ').slice(0,60);
 async function send(){
   if(busy){busy.abort();return}
   const input=$('input');let text=input.value.trim();if(!text&&pending.some(f=>f.pic))text='Describe this picture.';if(!text)return;
   const picture=pictureMode(), web=updateComposer(), webButton=web&&webChoice===true;
   text=text.replace(/^\/web\b\s*/i,'');if(!text)return;
-  if(!current){const line=text.split('\n').filter(l=>l.trim()).slice(0,2).join(' ');current={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),title:line.slice(0,60),messages:[]};chats.push(current)}
+  if(!current){current={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),title:titleOf(text),messages:[]};chats.push(current)}
   const chat=current, answer={role:'assistant',content:''};
   chat.messages.push({role:'user',content:text,...(pending.length?{files:pending}:{})});pending=[];
   const history=chat.messages.filter(m=>m.content||m.pics).map(m=>({role:m.role,content:m.content,files:m.files,pics:m.pics,prompt:m.prompt}));

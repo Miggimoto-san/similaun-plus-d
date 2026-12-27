@@ -162,6 +162,59 @@ function answerTools(bar,m){
       catch(e){say(e.message);b.disabled=false}});b.title='Saves this answer as a draft. Nothing is sent';bar.append(b)}
 }
 
+// ---------- buttons under every message ----------
+const free=()=>{if(!busy)return true;say('Please wait for the answer, or stop it first.');return false};
+function messageTools(node,m){
+  const user=m.role==='user',bar=el('div','tools'),chat=current;
+  if(m.content?.trim()){const c=btn('copy','Copy','',async()=>{await navigator.clipboard.writeText(m.content.trim());icon(c,'check').textContent='Copied';setTimeout(()=>icon(c,'copy').textContent='Copy',1500)});bar.append(c)}
+  if(user){const e=btn('pen','Edit','',()=>{if(free())editMessage(node,m)});e.title='Change this message and send it again';bar.append(e)}
+  const r=btn('renew',user?'Send again':'Try again','',()=>{if(!free()||!chat)return;const q=user?m:chat.messages.slice(0,chat.messages.indexOf(m)).findLast(x=>x.role==='user');if(q)askAgain(chat,q,q.content)});
+  r.title=user?'Send this message again and get a new answer':'Get a new answer to the same message';bar.append(r);
+  const n=btn('chat','Start new chat here','',()=>{if(free())startHere(m)});n.title=user?'Open a new chat with only this message, ready to send':'Open a new chat that knows only this answer';bar.append(n);
+  if(!user&&m.content)answerTools(bar,m);
+  // Earlier versions are kept: the arrows under the last message lead back to them.
+  if(chat?.versions?.length>1&&chat.messages.at(-1)===m){
+    const p=el('span','versions'),step=(sign,by,label)=>{const b=btn(sign,'','',()=>{if(free())showVersion(chat,chat.version+by)});b.disabled=!(chat.version+by in chat.versions);b.title=label;b.setAttribute('aria-label',label);return b};
+    p.append(step('left',-1,'Earlier version of this chat'),el('span','','Version '+(chat.version+1)+' of '+chat.versions.length),step('right',1,'Later version of this chat'));bar.append(p)}
+  node.append(bar);
+}
+function editMessage(node,m){
+  const chat=current,old=node.querySelector('.text'),bar=node.querySelector('.tools'),box=el('div','editing'),t=el('textarea'),row=el('div','buttons');
+  t.value=m.content;t.setAttribute('aria-label','Edit your message');
+  const grow=()=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'},close=()=>{box.remove();old.hidden=bar.hidden=false};
+  const go=()=>{const text=t.value.trim();if(!text||!free())return;askAgain(chat,m,text)};
+  row.append(el('span','soft','The answers after it are written anew. The earlier version is kept.'),btn('x','Cancel','plain',close),btn('send','Send','main',go));
+  t.oninput=grow;t.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close()}else if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();go()}};
+  box.append(t);if(m.files?.length)box.append(el('p','soft','Goes along: '+m.files.map(f=>f.name).join(', ')));box.append(row);
+  old.hidden=bar.hidden=true;node.prepend(box);grow();t.focus();t.setSelectionRange(t.value.length,t.value.length);
+}
+// Goes back to just before a message and sends it again. What came after stays as an earlier version of the chat.
+function askAgain(chat,m,text){
+  const at=chat.messages.indexOf(m);if(at<0||chat!==current)return;
+  const searched=webChoice===null&&chat.messages[at+1]?.sources?.length&&!asksForWeb(text);
+  if(!chat.versions){chat.versions=[null];chat.version=0}
+  chat.versions[chat.version]=chat.messages;chat.versions.push(null);if(chat.versions.length>6)chat.versions.shift();chat.version=chat.versions.length-1;
+  if(at===0&&text!==m.content)chat.title=titleOf(text);
+  chat.messages=chat.messages.slice(0,at);
+  // The normal way of sending, with this text and its files. What is being typed at the bottom comes back afterwards.
+  const input=$('input'),draft=input.value,files=pending;
+  input.value=(searched?'/web ':'')+text;pending=[...(m.files||[])];send();
+  input.value=draft;pending=files;renderFiles();
+}
+function showVersion(chat,v){
+  if(!(v in chat.versions)||v===chat.version)return;
+  chat.versions[chat.version]=chat.messages;chat.messages=chat.versions[v];chat.versions[v]=null;chat.version=v;
+  if(chat.messages[0]?.content)chat.title=titleOf(chat.messages[0].content);
+  save(chat);render();
+}
+// A new chat without the old conversation: a message of the user goes into the message field, an answer comes along as an attachment.
+function startHere(m){
+  const input=$('input'),draft=input.value.trim();
+  if(m.role==='user'){input.value=m.content+(draft?'\n\n'+draft:'');pending=[...(m.files||[])]}
+  else pending=[...(m.pics||[]).map(p=>({...p,text:'',note:''})),...(m.content?.trim()?[{name:'Earlier answer',text:m.content.trim(),note:''}]:[])];
+  current=null;webChoice=picChoice=null;render();renderFiles();input.focus();input.setSelectionRange(input.value.length,input.value.length);
+}
+
 // ---------- notes about the user, internet log ----------
 $('memory').onclick=async()=>{
   const d=dialog('panel'),t=el('textarea');t.setAttribute('aria-label','Notes about you');
