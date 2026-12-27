@@ -1,4 +1,4 @@
-﻿// Similaun+D Setup. A small wizard that installs Similaun+D for the current Windows user (no administrator rights).
+// Similaun+D Setup. A small wizard that installs Similaun+D for the current Windows user (no administrator rights).
 // Third-party programs and models are not contained: they are downloaded from their publishers, once.
 // Switches: /quiet /dir=PATH /lang=en|de|it /template=gpu12|gpu8|gpu4|gpu2|cpu /model=1.5b|8b|14b /layers=N /threads=N /limit=N /context=N
 //           /noseeing /nopictures /nodesktop /offline=PATH /stage (only write the patched sources) /uninstall
@@ -225,7 +225,7 @@ class Installer
         if (!File.Exists(OllamaExe)) Plan_("s_ollama", 1.5, true);
         Plan_("s_text", O.Model == "1.5b" ? 1.1 : O.Model == "14b" ? 9.0 : 5.2, true);
         if (O.Seeing) Plan_("s_seeing", 6.2, true);
-        if (O.Pictures) Plan_("s_pictures", 8.2, true, true);
+        if (O.Pictures) Plan_("s_pictures", SharedPictures(O.Dir) == null ? 8.2 : 0.05, SharedPictures(O.Dir) == null, SharedPictures(O.Dir) == null);
         Plan_("s_finish", 0.4, false);
     }
 
@@ -268,8 +268,42 @@ class Installer
         double g = o.Model == "1.5b" ? 1.1 : o.Model == "14b" ? 9.0 : 5.2;
         if (!Directory.Exists(Path.GetDirectoryName(OllamaExe))) g += 1.5;
         if (o.Seeing) g += 6.2;
-        if (o.Pictures) g += 8.2;
+        if (o.Pictures && SharedPictures(o.Dir) == null) g += 8.2;
         return Math.Round(g, 1);
+    }
+
+    // The complete picture maker of another installed Similaun+ (or older Transy), wherever it was installed:
+    // Similaun+D uses it instead of downloading it again. The app itself looks in the same places (Pictures.Find).
+    public static string SharedPictures(string ownDir)
+    {
+        var dirs = new List<string>();
+        foreach (string n in new[] { "SimilaunPlus", "Similaun", "TransyPlus", "Transy" }) dirs.Add(Path.Combine(Local, "Programs", n));
+        foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
+            try
+            {
+                using (var un = hive.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall"))
+                    if (un != null) foreach (string k in un.GetSubKeyNames())
+                            try
+                            {
+                                using (var e = un.OpenSubKey(k))
+                                {
+                                    if (e == null) continue; string name = (e.GetValue("DisplayName") as string) ?? "", dir = e.GetValue("InstallLocation") as string;
+                                    if (!string.IsNullOrEmpty(dir) && (name.StartsWith("Similaun", StringComparison.OrdinalIgnoreCase) || name.StartsWith("Transy", StringComparison.OrdinalIgnoreCase))) dirs.Add(dir);
+                                }
+                            }
+                            catch { }
+            }
+            catch { }
+        string mine = null; try { if (ownDir != null) mine = Path.GetFullPath(Path.Combine(ownDir, "pictures")); } catch { }
+        foreach (string d in dirs)
+            try
+            {
+                string p = Path.GetFullPath(Path.Combine(d, "pictures"));
+                if (mine != null && string.Equals(p, mine, StringComparison.OrdinalIgnoreCase)) continue;
+                if (new[] { @"engine\sd-cli.exe" }.Concat(ModelFiles.Select(m => m[0])).All(f => File.Exists(Path.Combine(p, f)))) return p;
+            }
+            catch { }
+        return null;
     }
 
     void Step(string s) { if (Cancel) throw new OperationCanceledException(); Log(s); }
@@ -584,7 +618,8 @@ class Installer
         }
         finally { if (own != null) try { own.Kill(); } catch { } }
 
-        if (O.Pictures)
+        if (O.Pictures && Installer.SharedPictures(O.Dir) != null) { Phase("s_pictures"); Step("Similaun+ pictures (shared)"); } // Similaun+ already has the picture maker: the app uses it, nothing is downloaded twice
+        else if (O.Pictures)
         {
             Phase("s_pictures");
             string pics = Path.Combine(O.Dir, "pictures"), engine = Path.Combine(pics, "engine"); Directory.CreateDirectory(engine);
