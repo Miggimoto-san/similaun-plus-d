@@ -372,6 +372,9 @@ aside{padding:14px 12px 10px}
 .item{border-radius:10px}.item:hover{background:var(--hover)}
 .item.on{background:var(--panel);box-shadow:var(--shadow)}
 .item .open{padding:8px 10px;font-size:14px}.item .open::before{opacity:.5}.item.on .open::before{opacity:1;color:var(--accent)}
+.item .acts{display:flex;justify-content:flex-end}.item .acts button{padding:0 7px}.item .pen{opacity:0;color:var(--soft);font-size:13px}.item:hover .pen,.item .pen:focus-visible{opacity:1}.item .pen:hover{color:var(--accent)}
+.item:has(.pen:focus-visible) .stamp{visibility:hidden}.item:has(.del.sure) .pen,.item:has(.rename) .end{display:none}
+.item .rename{flex:1;min-width:0;margin:2px;padding:5px 9px;font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--accent);border-radius:8px;outline:0}
 .stamp{font-size:11.5px}
 #links{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:8px 0 2px;border-top:1px solid var(--line)}
 #links>button{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px 6px;border:0;border-radius:12px;background:none;box-shadow:none;font-size:11.5px;font-weight:500;color:var(--soft);white-space:nowrap}
@@ -586,16 +589,32 @@ function updateComposer(){if(typeof renderPane==='function')setTimeout(()=>rende
   return on;
 }
 
+// The name of a chat is changed right in the list. Enter or a click elsewhere keeps it, Escape leaves it as it was, an empty name brings the automatic one back.
+let naming=null;
+function renameChat(c,open){
+  naming?.finish(true);
+  const i=el('input','rename');let done=false;i.value=c.title;i.maxLength=60;i.spellcheck=false;i.setAttribute('aria-label','Name of this chat');
+  const finish=(keep,stay)=>{
+    if(done||naming?.hold)return;done=true;const now=naming.open;naming=null;
+    const clean=t=>t.replace(/\s+/g,' ').trim(),t=clean(i.value);
+    if(keep&&t!==clean(c.title)){if(t){c.title=t;c.named=true}else{delete c.named;c.title=titleOf(c.messages[0]?.content||'')||c.title}save(c,true)}
+    nameRow(now,c);i.replaceWith(now);if(stay)now.focus()};
+  i.onkeydown=e=>{if(e.isComposing)return;if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(e.key==='Enter',true)}};
+  i.onblur=()=>finish(true);naming={chat:c,input:i,open,finish};open.replaceWith(i);i.focus();i.select();
+}
+function nameRow(open,c){open.textContent=c.title;open.title=c.title+(c===current?'\nClick to rename':'')}
+
 function renderList(){
-  const list=$('list');list.replaceChildren();
+  const list=$('list'),typing=naming&&document.activeElement===naming.input;if(naming)naming.hold=true;list.replaceChildren();
   // Grouped by day like a phone's message list; the search field filters by title and text.
   const q=($('find')?.value||'').trim().toLowerCase(),day=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(),today=day(new Date());let group='';
   for(const c of [...chats].sort((a,b)=>b.updated-a.updated)){
     if(q&&!c.title.toLowerCase().includes(q)&&!(c.messages||[]).some(m=>(m.content||'').toLowerCase().includes(q)))continue;
     const d=day(new Date(c.updated)),g=d>=today?'Today':d>=today-864e5?'Yesterday':d>=today-6*864e5?'Previous 7 days':'Earlier';
     if(g!==group){list.append(el('div','lgroup',g));group=g}
-    const row=el('div','item'+(c===current?' on':'')), open=icon(el('button','open',c.title),'chat'), del=icon(el('button','del'),'trash');del.title='Delete';
-    open.title=c.title;open.onclick=()=>{if(!busy){if(current!==c)webChoice=picChoice=null;current=c;render()}};
+    const row=el('div','item'+(c===current?' on':'')), open=icon(el('button','open'),'chat'), pen=icon(el('button','pen'),'pen'), del=icon(el('button','del'),'trash');del.title='Delete';pen.title='Rename';
+    nameRow(open,c);open.onclick=()=>{if(current===c)renameChat(c,open);else if(!busy){webChoice=picChoice=null;current=c;render()}};
+    pen.setAttribute('aria-label','Rename chat '+c.title);pen.onclick=()=>renameChat(c,open);
     del.setAttribute('aria-label','Delete chat '+c.title);
     del.onclick=async()=>{
       if(busy&&c===current)return;
@@ -605,9 +624,11 @@ function renderList(){
     };
     const at=new Date(c.updated),two=n=>String(n).padStart(2,'0'),stamp=el('span','stamp'),end=el('span','end');
     stamp.append(el('span','',day(at)>=today?two(at.getHours())+':'+two(at.getMinutes()):two(at.getDate())+'.'+two(at.getMonth()+1)+'.'+two(at.getFullYear()%100)));stamp.title='Last change: '+at.toLocaleString();
-    end.append(stamp,del);row.append(open,end);list.append(row);
+    const acts=el('span','acts');acts.append(pen,del);end.append(stamp,acts);row.append(open,end);list.append(row);
+    if(naming?.chat===c){naming.open=open;open.replaceWith(naming.input)}
   }
   if(!list.children.length)list.append(el('p','none',q?'No chat found.':'Your chats appear here.'));
+  if(naming){naming.hold=false;if(!naming.input.isConnected)naming=null;else if(typing)naming.input.focus()}
 }
 
 function paint(node,m,live){
@@ -657,8 +678,8 @@ function render(){
 
 // Saves run one after another, so an older version can never overwrite a newer one.
 let saving=Promise.resolve();
-function save(c){
-  c.updated=Date.now();if(typeof renderPane==="function")setTimeout(renderPane);const body=JSON.stringify(c);
+function save(c,keepDate){
+  if(!keepDate)c.updated=Date.now();if(typeof renderPane==="function")setTimeout(renderPane);const body=JSON.stringify(c);
   return saving=saving.then(async()=>{try{const r=await api('/api/chats',{method:'POST',body});if(!r.ok)throw 0}catch{$('state').className='';$('state').textContent='Chat could not be saved'}});
 }
 

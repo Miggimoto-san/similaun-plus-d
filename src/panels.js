@@ -194,7 +194,7 @@ function askAgain(chat,m,text){
   const searched=webChoice===null&&chat.messages[at+1]?.sources?.length&&!asksForWeb(text);
   if(!chat.versions){chat.versions=[null];chat.version=0}
   chat.versions[chat.version]=chat.messages;chat.versions.push(null);if(chat.versions.length>6)chat.versions.shift();chat.version=chat.versions.length-1;
-  if(at===0&&text!==m.content)chat.title=titleOf(text);
+  if(at===0&&text!==m.content&&!chat.named)chat.title=titleOf(text);
   chat.messages=chat.messages.slice(0,at);
   // The normal way of sending, with this text and its files. What is being typed at the bottom comes back afterwards.
   const input=$('input'),draft=input.value,files=pending;
@@ -204,7 +204,7 @@ function askAgain(chat,m,text){
 function showVersion(chat,v){
   if(!(v in chat.versions)||v===chat.version)return;
   chat.versions[chat.version]=chat.messages;chat.messages=chat.versions[v];chat.versions[v]=null;chat.version=v;
-  if(chat.messages[0]?.content)chat.title=titleOf(chat.messages[0].content);
+  if(chat.messages[0]?.content&&!chat.named)chat.title=titleOf(chat.messages[0].content);
   save(chat);render();
 }
 // A new chat without the old conversation: a message of the user goes into the message field, an answer comes along as an attachment.
