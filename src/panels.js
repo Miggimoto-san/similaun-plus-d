@@ -306,6 +306,7 @@ setInterval(()=>renderPane(true),5000);
 
 // SouthRush, the bigger game from the same maker, is a program of its own. The app asks before the browser opens.
 const southRush=()=>stream('/api/open',{url:'https://github.com/Miggimoto-san/southrush'}).catch(e=>say(e.message));
+const southRushFilm=()=>stream('/api/open',{url:'https://www.youtube.com/@SouthRushGame'}).catch(e=>say(e.message));
 // ---------- settings ----------
 (()=>{
   const menu=$('menu'),open=$('settings'),root=document.documentElement;
@@ -327,7 +328,7 @@ const southRush=()=>stream('/api/open',{url:'https://github.com/Miggimoto-san/so
   $('mmore').append(
     ...group('Your data',entry('user','About me',away(()=>$('memory').onclick()),'notes for writing'),entry('globe','Internet log',away(()=>$('netlog').onclick()),'what went online'),entry('save','Open my data folder',away(async()=>{try{await call('/api/folder',{method:'POST'})}catch(e){say(e.message)}}),'for backups')),
     ...group('This computer',entry('grid','Performance',away(()=>showPerformance()),'graphics card'),free,entry('gauge','Computer load',away(()=>showDashboard($('load').hidden)),'live'),entry('panel','Chat details',away(()=>showPane($('pane').hidden)),'side panel')),
-    ...group('Fun',entry('star','Play Similaun+D Beat',away(()=>game.open()),'1 minute'),entry('link','Get SouthRush',away(southRush),'free rhythm game'),sound,dance,moving),
+    ...group('Fun',entry('star','Play Similaun+D Beat',away(()=>game.open()),'1 minute'),entry('link','Get SouthRush',away(southRush),'free rhythm game'),entry('link','SouthRush on YouTube',away(southRushFilm),'trailers'),sound,dance,moving),
     ...group('Help',entry('info','Welcome tour',away(()=>tour.start()),'7 steps')));
   // The author at the very top, like the account card in a phone's settings.
   const hero=entry('author','About the author',away(()=>showAuthor()),'Who made Similaun+D · LinkedIn, GitHub, YouTube');hero.classList.add('hero');const hs=el('section','sec hero-sec');hs.append(hero);menu.prepend(hs);  open.onpointerdown=()=>{open.was=menu.matches(':popover-open')};open.onclick=()=>{if(open.was||menu.matches(':popover-open'))menu.hidePopover();else menu.showPopover();open.was=false}; // a second click closes the menu
