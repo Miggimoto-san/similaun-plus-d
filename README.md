@@ -9,7 +9,7 @@ Similaun+D grew out of the first weeks with Similaun+: what people tried, what t
 It is free, open source (MIT) and needs no account or subscription. **It installs next to Similaun+**: own program folder, own shortcut, own model, and it reuses the models that are already on your computer.
 
 ## ⬇️ Download
-**[Download Similaun-Plus-D-Setup.exe](https://github.com/Miggimoto-san/similaun-plus-d/raw/main/download/Similaun-Plus-D-Setup.exe)** (Windows 10/11, 64 bit, about 0.9 MB; the models are fetched during setup) · checksum: [download/SHA256.txt](download/SHA256.txt) · also in the [latest release](../../releases/latest)
+**[Download Similaun-Plus-D-Setup.exe](https://github.com/Miggimoto-san/similaun-plus-d/releases/latest/download/Similaun-Plus-D-Setup.exe)** (Windows 10/11, 64 bit, about 0.9 MB; the models are fetched during setup) · checksum: [download/SHA256.txt](download/SHA256.txt) · all files: [latest release](../../releases/latest)
 
 The first version, Similaun+ eternal-0.9, stays available in its own repository [similaun-plus](https://github.com/Miggimoto-san/similaun-plus): [Similaun-Plus-Setup.exe](https://github.com/Miggimoto-san/similaun-plus/raw/main/download/Similaun-Plus-Setup.exe).
 
@@ -62,7 +62,7 @@ Developed on one computer (RTX 4070 Laptop 8 GB, Ryzen 9, 32 GB RAM) and tested 
 
 ![Install Similaun+D in 7 steps](docs/install-guide-en.png)
 
-1. **Download** [`Similaun-Plus-D-Setup.exe`](https://github.com/Miggimoto-san/similaun-plus-d/raw/main/download/Similaun-Plus-D-Setup.exe) (in the folder [download](download/) or the [latest release](../../releases/latest)).
+1. **Download** [`Similaun-Plus-D-Setup.exe`](https://github.com/Miggimoto-san/similaun-plus-d/releases/latest/download/Similaun-Plus-D-Setup.exe) (from the [latest release](../../releases/latest); a copy is in the folder [download](download/)).
 2. **Open** it with a double-click. The file is not signed: if Windows warns, click **More info → Run anyway**. No admin rights needed.
 3. **Pick your language:** English, Deutsch or Italiano. Setup tells you right away how long it takes.
 4. **Performance:** Setup recognises your computer and preselects the right template. Just click Next.
