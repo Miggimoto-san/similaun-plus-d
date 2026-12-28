@@ -77,7 +77,7 @@ A side project from South Tyrol, built together with an AI coding assistant (Cla
 
 **Follow along and send feedback:** [GitHub](https://github.com/Miggimoto-san) · [YouTube](https://www.youtube.com/@SimilaunPlus) · [Reddit](https://www.reddit.com/user/New-Advisor-8001/)
 
-**From the same maker: SouthRush**, a free rhythm run through South Tyrol. [GitHub](https://github.com/Miggimoto-san/southrush) · [Download](https://github.com/Miggimoto-san/southrush/releases) · [Trailers on YouTube](https://www.youtube.com/@SouthRushGame)
+**From the same maker: SouthRush**, a free rhythm run through South Tyrol. [Play in the browser or on your phone](https://miggimoto-san.github.io/southrush/) · [Download for Windows, macOS and Linux](https://github.com/Miggimoto-san/southrush/releases/latest) · [Trailers on YouTube](https://www.youtube.com/@SouthRushGame)
 
 **A spare-time project.** Similaun+D is and will stay a spare-time project. I don't offer active support, but I'm always happy to get feedback for future updates: open an [issue](../../issues).
 
