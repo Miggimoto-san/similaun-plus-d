@@ -5,7 +5,7 @@ function showGoogle(){if(typeof renderPane==='function')setTimeout(()=>renderPan
   s.title=!google.connected?'Set up the Google connection':on?'Switch the Google connection off':'Switch the Google connection on';
 }
 async function loadGoogle(){try{google=await call('/api/google')}catch{}showGoogle()}
-$('gswitch').onclick=async()=>{if(!google.connected){$('menu').hidePopover();googleSetup();return}try{google=await call('/api/google/switch',{method:'POST',body:JSON.stringify({on:!google.enabled})})}catch(e){say(e.message)}showGoogle();if(current&&!busy)render()};
+$('gswitch').onclick=async()=>{if(!google.connected){$('menu').hidePopover();googleSetup();return}try{google=await call('/api/google/switch',{method:'POST',body:JSON.stringify({on:!google.enabled})})}catch(e){say(e.message)}showGoogle();if(current&&!jobOf(current))render()};
 $('google').onclick=()=>google.connected?googleBrowser():googleSetup();
 
 // ---------- setting up and signing in ----------

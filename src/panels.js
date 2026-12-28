@@ -1,7 +1,7 @@
 // Permission questions, files, export, notes and the computer charts. Loaded after the script in index.html.
 
 // ---------- talking to Similaun+D's core ----------
-async function stream(path,body,on,signal){
+async function stream(path,body,on,signal,chat){
   const r=await api(path,{method:'POST',body:body instanceof Blob?body:JSON.stringify(body||{}),signal});
   if(!r.ok)throw new Error('Similaun+D did not respond. Please close it and open it again.');
   if((r.headers.get('content-type')||'').includes('json;')&&!r.headers.get('content-type').includes('ndjson')){const j=await r.json();if(j.error)throw new Error(j.error);return}
@@ -13,7 +13,7 @@ async function stream(path,body,on,signal){
       for(const l of lines){if(!l)continue;const e=JSON.parse(l);
         if(e.type==='end')return;
         if(e.type==='error')throw new Error(e.value);
-        if(e.type==='consent')askConsent(e.value,over.signal);
+        if(e.type==='consent')askConsent(e.value,over.signal,chat);
         else if(e.type!=='wait')on&&on(e);
       }
     }
@@ -26,14 +26,17 @@ function dialog(cls){const d=el('dialog',cls);document.body.append(d);d.addEvent
 function btn(sign,text,cls,fn){const b=icon(el('button',cls,text),sign);b.type='button';b.onclick=fn;return b}
 
 // ---------- asking for permission ----------
-let asking=Promise.resolve();
-function askConsent(q,over){asking=asking.then(()=>new Promise(res=>{
+let asking=Promise.resolve(),keyed=0;
+document.addEventListener('keydown',()=>{keyed=Date.now()},true);
+// A question from a chat in the background waits for a short pause in typing, so that no key meant for the text answers it.
+async function pause(over,chat){while(chat&&chat!==current&&!over.aborted&&Date.now()-keyed<1500)await new Promise(r=>setTimeout(r,200))}
+function askConsent(q,over,chat){asking=asking.then(()=>pause(over,chat)).then(()=>new Promise(res=>{
   if(over.aborted)return res();
   const d=dialog('ask'), inputs=[];let answered=false;
   const finish=allow=>{if(answered)return;answered=true;over.removeEventListener('abort',gone);d.close();d.remove();
     api('/api/consent',{method:'POST',body:JSON.stringify({id:q.id,allow,items:q.editable?inputs.map(i=>i.value):null})}).catch(()=>{}).then(res)};
   const gone=()=>finish(false);
-  d.append(el('h2','',q.title),el('p','to','Goes to: '+q.to));
+  d.append(el('h2','',q.title));if(chat&&chat!==current)d.append(el('p','soft','For your chat \u201c'+chat.title+'\u201d'));d.append(el('p','to','Goes to: '+q.to));
   const list=el('div','items');
   for(const it of q.items){
     if(q.editable){const i=el('input');i.value=it;i.setAttribute('aria-label','Text that is sent');inputs.push(i);list.append(i)}
@@ -64,9 +67,10 @@ function renderFiles(){
 }
 function say(text){$('notice').textContent=text;clearTimeout(say.t);if(text)say.t=setTimeout(()=>$('notice').textContent='',9000)}
 async function addFiles(files){
+  const add=attachHere();
   for(const f of files){reading++;renderFiles();
     try{if(f.size>50*1024*1024)throw new Error('"'+f.name+'" is larger than 50 MB.');
-      const j=await call('/api/extract?name='+encodeURIComponent(f.name),{method:'POST',body:f});pending.push(j);say('')}
+      const j=await call('/api/extract?name='+encodeURIComponent(f.name),{method:'POST',body:f});add(j);say('')}
     catch(e){say(e.message)}
     reading--;renderFiles()}
   $('input').focus();
@@ -163,14 +167,14 @@ function answerTools(bar,m){
 }
 
 // ---------- buttons under every message ----------
-const free=()=>{if(!busy)return true;say('Please wait for the answer, or stop it first.');return false};
+const free=()=>{if(!jobOf(current))return true;say('Please wait for the answer, or stop it first.');return false};
 function messageTools(node,m){
   const user=m.role==='user',bar=el('div','tools'),chat=current;
   if(m.content?.trim()){const c=btn('copy','Copy','',async()=>{await navigator.clipboard.writeText(m.content.trim());icon(c,'check').textContent='Copied';setTimeout(()=>icon(c,'copy').textContent='Copy',1500)});bar.append(c)}
   if(user){const e=btn('pen','Edit','',()=>{if(free())editMessage(node,m)});e.title='Change this message and send it again';bar.append(e)}
   const r=btn('renew',user?'Send again':'Try again','',()=>{if(!free()||!chat)return;const q=user?m:chat.messages.slice(0,chat.messages.indexOf(m)).findLast(x=>x.role==='user');if(q)askAgain(chat,q,q.content)});
   r.title=user?'Send this message again and get a new answer':'Get a new answer to the same message';bar.append(r);
-  const n=btn('chat','Start new chat here','',()=>{if(free())startHere(m)});n.title=user?'Open a new chat with only this message, ready to send':'Open a new chat that knows only this answer';bar.append(n);
+  const n=btn('chat','Start new chat here','',()=>startHere(m));n.title=user?'Open a new chat with only this message, ready to send':'Open a new chat that knows only this answer';bar.append(n);
   if(!user&&m.content)answerTools(bar,m);
   // Earlier versions are kept: the arrows under the last message lead back to them.
   if(chat?.versions?.length>1&&chat.messages.at(-1)===m){
@@ -209,10 +213,10 @@ function showVersion(chat,v){
 }
 // A new chat without the old conversation: a message of the user goes into the message field, an answer comes along as an attachment.
 function startHere(m){
-  const input=$('input'),draft=input.value.trim();
-  if(m.role==='user'){input.value=m.content+(draft?'\n\n'+draft:'');pending=[...(m.files||[])]}
-  else pending=[...(m.pics||[]).map(p=>({...p,text:'',note:''})),...(m.content?.trim()?[{name:'Earlier answer',text:m.content.trim(),note:''}]:[])];
-  current=null;webChoice=picChoice=null;render();renderFiles();input.focus();input.setSelectionRange(input.value.length,input.value.length);
+  openChat(null);const input=$('input'),draft=input.value.trim();
+  if(m.role==='user'){input.value=m.content+(draft?'\n\n'+draft:'');pending=[...pending,...(m.files||[])]}
+  else pending=[...pending,...(m.pics||[]).map(p=>({...p,text:'',note:''})),...(m.content?.trim()?[{name:'Earlier answer',text:m.content.trim(),note:''}]:[])];
+  webChoice=picChoice=null;renderFiles();input.focus();input.setSelectionRange(input.value.length,input.value.length);
 }
 
 // ---------- notes about the user, internet log ----------
@@ -320,7 +324,7 @@ const southRushFilm=()=>stream('/api/open',{url:'https://www.youtube.com/@SouthR
   const moving=entry('wave','Moving icons',()=>{localStorage.moving=localStorage.moving==='off'?'on':'off';moving.setAttribute('aria-checked',localStorage.moving!=='off')});moving.setAttribute('role','switch');moving.setAttribute('aria-checked',localStorage.moving!=='off');
   const dance=entry('spark','Dancing clown',()=>{localStorage.dance=localStorage.dance==='off'?'on':'off';if(localStorage.dance==='off')dancer.stop();dance.setAttribute('aria-checked',localStorage.dance!=='off')},'every few minutes');dance.setAttribute('role','switch');dance.setAttribute('aria-checked',localStorage.dance!=='off');
   const free=entry('chip','Free the graphics card',async()=>{
-    if(busy){menu.hidePopover();say('Similaun+D is still working. Please wait for the answer first.');return}
+    if(jobs.length){menu.hidePopover();say('Similaun+D is still working. Please wait for the answer first.');return}
     free.disabled=true;try{await call('/api/free',{method:'POST'});menu.hidePopover();say('The graphics card is free, for example for a game. Your next message takes a few seconds longer to start.')}catch(e){menu.hidePopover();say(e.message)}free.disabled=false});
   const sound=entry('music','Sounds',()=>{localStorage.sound=localStorage.sound==='off'?'on':'off';sound.setAttribute('aria-checked',localStorage.sound!=='off')},'game and logo show');sound.setAttribute('role','switch');sound.setAttribute('aria-checked',localStorage.sound!=='off');
   // Grouped like a phone's settings app: what is yours, what concerns this computer, the fun part, and help.
@@ -328,7 +332,7 @@ const southRushFilm=()=>stream('/api/open',{url:'https://www.youtube.com/@SouthR
   $('mmore').append(
     ...group('Your data',entry('user','About me',away(()=>$('memory').onclick()),'notes for writing'),entry('globe','Internet log',away(()=>$('netlog').onclick()),'what went online'),entry('save','Open my data folder',away(async()=>{try{await call('/api/folder',{method:'POST'})}catch(e){say(e.message)}}),'for backups')),
     ...group('This computer',entry('grid','Performance',away(()=>showPerformance()),'graphics card'),free,entry('gauge','Computer load',away(()=>showDashboard($('load').hidden)),'live'),entry('panel','Chat details',away(()=>showPane($('pane').hidden)),'side panel')),
-    ...group('Fun',entry('star','Play Similaun+D Beat',away(()=>game.open()),'1 minute'),entry('link','Get SouthRush',away(southRush),'free rhythm game'),entry('link','SouthRush on YouTube',away(southRushFilm),'trailers'),sound,dance,moving),
+    ...group('Fun',entry('star','Play Similaun+D Beat',away(()=>game.open()),'1 minute'),entry('link','Get SouthRush',away(southRush),'free game for every device'),entry('link','SouthRush on YouTube',away(southRushFilm),'trailers'),sound,dance,moving),
     ...group('Help',entry('info','Welcome tour',away(()=>tour.start()),'7 steps')));
   // The author at the very top, like the account card in a phone's settings.
   const hero=entry('author','About the author',away(()=>showAuthor()),'Who made Similaun+D · LinkedIn, GitHub, YouTube');hero.classList.add('hero');const hs=el('section','sec hero-sec');hs.append(hero);menu.prepend(hs);  open.onpointerdown=()=>{open.was=menu.matches(':popover-open')};open.onclick=()=>{if(open.was||menu.matches(':popover-open'))menu.hidePopover();else menu.showPopover();open.was=false}; // a second click closes the menu
@@ -472,4 +476,4 @@ new ResizeObserver(()=>updateComposer()).observe(document.querySelector('main'))
 renderFiles();readLoad();readDisks();loadGoogle();ping();setInterval(ping,10000);
 showPane(localStorage.pane?localStorage.pane==='open':innerWidth>=1300);
 render();$('input').focus();
-api('/api/chats').then(r=>r.json()).then(c=>{const ids=new Set(chats.map(x=>x.id));chats.push(...c.filter(x=>!ids.has(x.id)));renderList()}).catch(()=>{});
+api('/api/chats').then(r=>r.json()).then(c=>{const ids=new Set(chats.map(x=>x.id));chats.push(...c.filter(x=>!ids.has(x.id)).map(tidyChat));renderList()}).catch(()=>{});

@@ -373,6 +373,8 @@ aside{padding:14px 12px 10px}
 .item.on{background:var(--panel);box-shadow:var(--shadow)}
 .item .open{padding:8px 10px;font-size:14px}.item .open::before{opacity:.5}.item.on .open::before{opacity:1;color:var(--accent)}
 .item .acts{display:flex;justify-content:flex-end}.item .acts button{padding:0 7px}.item .pen{opacity:0;color:var(--soft);font-size:13px}.item:hover .pen,.item .pen:focus-visible{opacity:1}.item .pen:hover{color:var(--accent)}
+.stamp .run,.stamp .wait{color:var(--accent);font-weight:600}.stamp .wait{opacity:.75}.stamp .run::before,.stamp .new::before{content:"";display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:var(--accent)}.stamp .run::before{animation:run 1.4s ease-in-out infinite}@keyframes run{50%{opacity:.25}}
+.item.fresh .open{font-weight:600}.item.waits{cursor:grab;touch-action:none}.item.waits .open{cursor:inherit}.item.held{background:var(--panel);box-shadow:0 0 0 1px var(--accent),var(--shadow)}.holding,.holding *{cursor:grabbing!important;user-select:none}@media (prefers-reduced-motion:reduce){.stamp .run::before{animation:none}}
 .item:has(.pen:focus-visible) .stamp{visibility:hidden}.item:has(.del.sure) .pen,.item:has(.rename) .end{display:none}
 .item .rename{flex:1;min-width:0;margin:2px;padding:5px 9px;font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--accent);border-radius:8px;outline:0}
 .stamp{font-size:11.5px}
@@ -508,7 +510,7 @@ dialog input:not([type=file]),dialog select,dialog textarea{border-radius:10px}
 <script>
 const $=id=>document.getElementById(id), token=new URLSearchParams(location.search).get('t');
 const api=(path,opt={})=>fetch(path,{...opt,headers:{'X-Similaun':token}});
-let chats=[], current=null, busy=null, webChoice=null, think=localStorage.careful!=='off';
+let chats=[], current=null, webChoice=null, think=localStorage.careful!=='off';
 
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 const ICONS={bolt:'M13 2 4 14h7l-1 8 9-12h-7Z',author:'M3 5h18v14H3ZM8.5 9.5a2 2 0 1 0 .01 0M5.5 16c.5-1.7 1.7-2.5 3-2.5s2.5.8 3 2.5M14 10h4.5M14 14h3',panel:'M3 5h18v14H3ZM15 5v14',gear:'M10.14 5.05L10.38 2.33 13.62 2.33 13.86 5.05 15.60 5.76 17.69 4.02 19.98 6.31 18.24 8.40 18.95 10.14 21.67 10.38 21.67 13.62 18.95 13.86 18.24 15.60 19.98 17.69 17.69 19.98 15.60 18.24 13.86 18.95 13.62 21.67 10.38 21.67 10.14 18.95 8.40 18.24 6.31 19.98 4.02 17.69 5.76 15.60 5.05 13.86 2.33 13.62 2.33 10.38 5.05 10.14 5.76 8.40 4.02 6.31 6.31 4.02 8.40 5.76ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',sun:'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M4.900 4.900l1.800 1.800M17.300 17.300l1.800 1.800M4.900 19.100l1.800-1.800M17.300 6.700l1.800-1.800',moon:'M20 14.500A8.500 8.500 0 1 1 9.500 4 6.800 6.800 0 0 0 20 14.500Z',half:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 3v18M15 5v14M18 7v10',
@@ -584,8 +586,8 @@ function updateComposer(){if(typeof renderPane==='function')setTimeout(()=>rende
   // One line that says both choices in words: where it looks, and how it answers.
   $('nopaint').classList.toggle('ask',!pict&&canPaint===false&&!!wantedPicture());
   $('hint').textContent=pict?{create:'Will make a picture',edit:'Will change the picture',convert:'Will save the picture in this format'}[pict]:(on?(webChoice===true?'Searches the web':'Asks once, then searches the web'):'Stays on this computer')+' · '+(think?'thinks first':'answers at once');
-  icon($('send'),busy?'stop':'send').textContent=busy?'Stop':'Send';
-  $('send').disabled=!busy&&!t.value.trim()&&!pending.some(f=>f.pic);
+  const here=jobOf(current);icon($('send'),here?'stop':'send').textContent=here?'Stop':'Send';
+  $('send').disabled=!here&&!t.value.trim()&&!pending.some(f=>f.pic);
   return on;
 }
 
@@ -604,27 +606,56 @@ function renameChat(c,open){
 }
 function nameRow(open,c){open.textContent=c.title;open.title=c.title+(c===current?'\nClick to rename':'')}
 
+// Chats that wait can be moved up and down in the line, with the mouse or with Alt and the arrow keys. The one being answered stays first.
+let moving=null; // while a row is held, the list is not drawn anew
+function placeJob(j,to){
+  const wait=jobs.filter(x=>!x.started),from=wait.indexOf(j);if(from<0)return;
+  wait.splice(from,1);wait.splice(Math.max(0,Math.min(to,wait.length)),0,j);jobs.splice(0,jobs.length,...jobs.filter(x=>x.started),...wait);countLine();
+}
+function holdRow(row,open,j){
+  row.classList.add('waits');row.job=j;open.title+='\nDrag to change the order (or Alt + arrow keys)';
+  open.addEventListener('keydown',e=>{const s={ArrowUp:-1,ArrowDown:1}[e.key];if(!s||!e.altKey)return;e.preventDefault();
+    placeJob(j,Math.max(0,jobs.filter(x=>!x.started).indexOf(j)+s));renderList();[...$('list').children].find(r=>r.job===j)?.querySelector('.open')?.focus()});
+  row.onpointerdown=e=>{
+    if(e.button||moving||e.target.closest('.acts,.rename'))return;const y0=e.clientY;let on=false;
+    const move=e=>{
+      if(!on){if(Math.abs(e.clientY-y0)<6)return;on=true;moving=j;row.classList.add('held');document.body.classList.add('holding')}
+      for(;;){const up=row.previousElementSibling,down=row.nextElementSibling,mid=r=>{const b=r.getBoundingClientRect();return b.top+b.height/2};
+        if(up?.job&&e.clientY<mid(up))up.before(row);else if(down?.job&&e.clientY>mid(down))down.after(row);else break}
+      row.scrollIntoView({block:'nearest'})};
+    const end=keep=>{
+      for(const [n,h] of on_)removeEventListener(n,h,true);if(!on)return;
+      const to=[...$('list').children].filter(r=>r.job&&!r.job.started).indexOf(row);moving=null;document.body.classList.remove('holding');
+      const eat=e=>{e.stopPropagation();e.preventDefault()};addEventListener('click',eat,true);setTimeout(()=>removeEventListener('click',eat,true));
+      if(keep&&to>=0)placeJob(j,to);renderList()};
+    const on_=[['pointermove',move],['pointerup',()=>end(true)],['pointercancel',()=>end(false)],['blur',e=>{if(e.target===window)end(false)}],['keydown',e=>{if(on&&e.key==='Escape'){e.preventDefault();e.stopPropagation();end(false)}}]];
+    for(const [n,h] of on_)addEventListener(n,h,true);
+  };
+}
+
 function renderList(){
+  if(moving)return;
   const list=$('list'),typing=naming&&document.activeElement===naming.input;if(naming)naming.hold=true;list.replaceChildren();
   // Grouped by day like a phone's message list; the search field filters by title and text.
   const q=($('find')?.value||'').trim().toLowerCase(),day=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(),today=day(new Date());let group='';
-  for(const c of [...chats].sort((a,b)=>b.updated-a.updated)){
+  for(const c of [...jobs.map(j=>j.chat),...chats.filter(x=>!jobOf(x)).sort((a,b)=>b.updated-a.updated)]){
     if(q&&!c.title.toLowerCase().includes(q)&&!(c.messages||[]).some(m=>(m.content||'').toLowerCase().includes(q)))continue;
-    const d=day(new Date(c.updated)),g=d>=today?'Today':d>=today-864e5?'Yesterday':d>=today-6*864e5?'Previous 7 days':'Earlier';
+    const job=jobOf(c),d=day(new Date(c.updated)),g=job?'In line':d>=today?'Today':d>=today-864e5?'Yesterday':d>=today-6*864e5?'Previous 7 days':'Earlier';
     if(g!==group){list.append(el('div','lgroup',g));group=g}
-    const row=el('div','item'+(c===current?' on':'')), open=icon(el('button','open'),'chat'), pen=icon(el('button','pen'),'pen'), del=icon(el('button','del'),'trash');del.title='Delete';pen.title='Rename';
-    nameRow(open,c);open.onclick=()=>{if(current===c)renameChat(c,open);else if(!busy){webChoice=picChoice=null;current=c;render()}};
+    const row=el('div','item'+(c===current?' on':'')+(fresh.has(c)?' fresh':'')), open=icon(el('button','open'),'chat'), pen=icon(el('button','pen'),'pen'), del=icon(el('button','del'),'trash');del.title='Delete';pen.title='Rename';
+    nameRow(open,c);open.onclick=()=>{if(current===c)renameChat(c,open);else openChat(c)};
     pen.setAttribute('aria-label','Rename chat '+c.title);pen.onclick=()=>renameChat(c,open);
     del.setAttribute('aria-label','Delete chat '+c.title);
     del.onclick=async()=>{
-      if(busy&&c===current)return;
+      if(jobOf(c)){say('This chat is still working. Open it and stop the answer first.');return}
       if(!del.classList.contains('sure')){del.classList.add('sure');del.textContent='Sure?';setTimeout(()=>{del.classList.remove('sure');del.textContent=''},3000);return}
       const r=await api('/api/chats?id='+c.id,{method:'DELETE'});
-      if(r.ok){chats=chats.filter(x=>x!==c);if(current===c)current=null;render()}
+      if(r.ok){chats=chats.filter(x=>x!==c);if(current===c)openChat(null);else renderList();slots.delete(c);fresh.delete(c)}
     };
     const at=new Date(c.updated),two=n=>String(n).padStart(2,'0'),stamp=el('span','stamp'),end=el('span','end');
-    stamp.append(el('span','',day(at)>=today?two(at.getHours())+':'+two(at.getMinutes()):two(at.getDate())+'.'+two(at.getMonth()+1)+'.'+two(at.getFullYear()%100)));stamp.title='Last change: '+at.toLocaleString();
+    stamp.append(job?el('span',job.started?'run':'wait',job.started?'Working':'Waiting'):el('span',fresh.has(c)?'new':'',day(at)>=today?two(at.getHours())+':'+two(at.getMinutes()):two(at.getDate())+'.'+two(at.getMonth()+1)+'.'+two(at.getFullYear()%100)));stamp.title='Last change: '+at.toLocaleString();
     const acts=el('span','acts');acts.append(pen,del);end.append(stamp,acts);row.append(open,end);list.append(row);
+    if(job&&!job.started&&!q)holdRow(row,open,job);
     if(naming?.chat===c){naming.open=open;open.replaceWith(naming.input)}
   }
   if(!list.children.length)list.append(el('p','none',q?'No chat found.':'Your chats appear here.'));
@@ -672,7 +703,7 @@ function render(){
       const b=icon(el('button',sign==='image'?'paintonly':''),sign);b.append(el('b','',label),el('small','',sub));
       b.onclick=()=>{const i=$('input');if(text===null){i.value='Summarize this file in a few clear bullet points.';$('picker').click()}else i.value=text+i.value;i.focus();i.setSelectionRange(i.value.length,i.value.length);updateComposer()};s.append(b)}
     e.append(s,el('p','quote','\u201c'+saying+'\u201d \u00b7 '+by),icon(el('p','local','Everything stays on this computer. Similaun+D only goes online when you switch on Web or allow it.'),'shield'));th.append(e);
-  }else for(const m of current.messages){const n=el('div');paint(n,m);th.append(n)}
+  }else for(const m of current.messages){const n=el('div'),job=jobs.find(j=>j.answer===m);if(job)job.node=n;paint(n,m,!!job);th.append(n)}
   $('log').scrollTop=$('log').scrollHeight;updateComposer();
 }
 
@@ -684,24 +715,57 @@ function save(c,keepDate){
 }
 
 const titleOf=text=>text.split('\n').filter(l=>l.trim()).slice(0,2).join(' ').slice(0,60);
-async function send(){
-  if(busy){busy.abort();return}
+// Every chat keeps its own unsent text, files and buttons, so several messages can be prepared side by side.
+let slot={};const slots=new Map([[null,slot]]);
+function openChat(c){
+  const input=$('input');Object.assign(slot,{text:input.value,files:pending,web:webChoice,pic:picChoice});
+  current=c;slot=slots.get(c)||{};slots.set(c,slot);fresh.delete(c);
+  input.value=slot.text||'';pending=slot.files||[];webChoice=slot.web??null;picChoice=slot.pic??null;
+  render();renderFiles();
+}
+// A file that is still being read goes to the chat it was added in, even when another one is open by then.
+const attachHere=()=>{const s=slot;return f=>{if(s===slot)pending.push(f);else(s.files=s.files||[]).push(f)}};
+
+// Requests from all chats wait in one line and are answered one after another in the order they were sent: only one model fits on the graphics card at a time.
+const jobs=[],fresh=new Set();let working=false; // fresh: chats with an answer nobody has looked at yet
+const jobOf=c=>c?jobs.find(j=>j.chat===c):undefined;
+function send(){
+  const here=jobOf(current);if(here){stopJob(here);return}
   const input=$('input');let text=input.value.trim();if(!text&&pending.some(f=>f.pic))text='Describe this picture.';if(!text)return;
   const picture=pictureMode(), web=updateComposer(), webButton=web&&webChoice===true;
   text=text.replace(/^\/web\b\s*/i,'');if(!text)return;
-  if(!current){current={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),title:titleOf(text),messages:[]};chats.push(current)}
+  if(!current){current={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),title:titleOf(text),messages:[]};chats.push(current);slots.set(current,slot);slots.set(null,{})}
   const chat=current, answer={role:'assistant',content:''};
   chat.messages.push({role:'user',content:text,...(pending.length?{files:pending}:{})});pending=[];
   const history=chat.messages.filter(m=>m.content||m.pics).map(m=>({role:m.role,content:m.content,files:m.files,pics:m.pics,prompt:m.prompt}));
   chat.messages.push(answer);
-  input.value='';if(!webChoice)webChoice=null;if(!picChoice)picChoice=null;busy=new AbortController();
-  save(chat);renderFiles();render();
-  const node=$('thread').lastElementChild, log=$('log');
-  let queued=false;
-  const draw=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(!busy)return;const stick=log.scrollHeight-log.scrollTop-log.clientHeight<80;paint(node,answer,true);if(stick)log.scrollTop=log.scrollHeight})};
-  draw();
+  input.value='';if(!webChoice)webChoice=null;if(!picChoice)picChoice=null;
+  jobs.push({chat,answer,body:{messages:history,web,webButton,think,picture},stop:new AbortController(),started:false,node:null,drawing:false});
+  countLine();save(chat);renderFiles();render();work();
+}
+function countLine(){jobs.forEach((j,i)=>{if(j.started)return;j.answer.status='Waiting in line. '+(i===1?'One other answer comes':i+' other answers come')+' first';if(i)draw(j)})}
+function draw(j){
+  if(j.drawing)return;j.drawing=true;
+  requestAnimationFrame(()=>{j.drawing=false;if(!jobs.includes(j)||j.chat!==current||!j.node?.isConnected)return;
+    const log=$('log'),stick=log.scrollHeight-log.scrollTop-log.clientHeight<80;paint(j.node,j.answer,true);if(stick)log.scrollTop=log.scrollHeight});
+}
+async function work(){
+  if(working)return;working=true;
+  while(jobs.length){const j=jobs[0];j.started=true;delete j.answer.status;renderList();draw(j);await answerJob(j);endJob(j)}
+  working=false;
+}
+function stopJob(j){if(j.started)j.stop.abort();else{j.answer.note='Stopped.';endJob(j)}}
+function endJob(j){
+  const {chat,answer}=j,log=$('log'),input=$('input');jobs.splice(jobs.indexOf(j),1);delete answer.status;countLine();save(chat,true);
+  if(chat===current){
+    if(j.node?.isConnected)paint(j.node,answer);if(answer.pics)log.scrollTop=log.scrollHeight;renderFiles();
+    if(document.activeElement===document.body||document.activeElement===$('send'))input.focus()
+  }else fresh.add(chat);
+  renderList();
+}
+async function answerJob({chat,answer,body,stop},j=jobs[0]){
   try{
-    await stream('/api/send',{messages:history,web,webButton,think,picture},e=>{
+    await stream('/api/send',body,e=>{
       if(e.type==='text')answer.content+=e.value;
       else if(e.type==='think')answer.think=(answer.think||'')+e.value;
       else if(e.type==='status')answer.status=e.value;
@@ -713,16 +777,19 @@ async function send(){
       else if(e.type==='check')answer.check='Please check this translation: '+e.value.join(', ')+(e.value.length>1?' appear':' appears')+' more often in the original. Something may be missing or wrong.';
       else if(e.type==='done'&&e.value==='length')answer.note='The answer reached the length limit and is cut off here. Write "continue" or split your text into smaller parts.';
       else if(e.type==='done'&&e.value==='loop')answer.note='The model started repeating itself, so Similaun+D stopped it. Please try again, or ask for less at once.';
-      draw();
-    },busy.signal);
+      draw(j);
+    },stop.signal,chat);
   }catch(err){answer.note=err.name==='AbortError'?'Stopped.':err instanceof TypeError?'Similaun+D is not responding. Please close it and open it again.':err.message}
-  busy=null;delete answer.status;paint(node,answer);
-  if(answer.pics)log.scrollTop=log.scrollHeight;
-  save(chat);renderList();renderFiles();input.focus();
+}
+// After a restart nothing is being written any more: answers that never came say so.
+function tidyChat(c){
+  for(const m of c.messages||[])delete m.status;
+  const m=(c.messages||[]).at(-1);if(m?.role==='assistant'&&!m.content&&!m.pics&&!m.note)m.note='Similaun+D was closed before this answer was finished. Click Try again.';
+  return c;
 }
 
 $('send').onclick=send;
-$('new').onclick=()=>{if(!busy){current=null;webChoice=picChoice=null;renderFiles();render();$('input').focus()}};
+$('new').onclick=()=>{if(current)openChat(null);else{webChoice=picChoice=null;renderFiles();render()}$('input').focus()};
 $('web').onclick=()=>{webChoice=webChoice!==true; // off or asks -> on, on -> off
   if(webChoice)picChoice=false;updateComposer();$('input').focus()};
 function setThink(on){think=on;localStorage.careful=on?'on':'off';updateComposer();$('input').focus()}
@@ -733,7 +800,7 @@ $('find').oninput=()=>renderList();$('find').onkeydown=e=>{if(e.key==='Escape'){
 // Shortcuts everyone knows: Ctrl+K searches the chats, Ctrl+N starts a new one.
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||document.querySelector('dialog[open],.game,.tour'))return;const k=e.key.toLowerCase();
   if(k==='k'){e.preventDefault();$('find').focus();$('find').select()}else if(k==='n'){e.preventDefault();$('new').click()}});
-$('input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!busy)send()}};
+$('input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!jobOf(current))send()}};
 let canPaint=null; // null until the first answer: false when Setup did not install the picture maker
 function showPaint(){document.body.classList.toggle('cannotpaint',canPaint===false);$('pict').hidden=canPaint===false;$('nopaint').hidden=canPaint!==false;if(canPaint===false)picChoice=null;updateComposer()}
 async function ping(){
