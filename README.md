@@ -72,6 +72,9 @@ Details: [INSTALL.md](INSTALL.md).
 ## Pitch deck
 What Similaun+D is, how to install it and how it works, in 4 slides: [English (PDF)](pitch-deck/Similaun-Plus-D-Pitch-EN.pdf) · [Deutsch (PDF)](pitch-deck/Similaun-Plus-D-Pitch-DE.pdf)
 
+## Films, pictures and icons
+Videos in three languages, pictures, banner and the icon, free to use when you talk about the app: [media folder](media/README.md)
+
 ## About
 A side project from South Tyrol, built together with an AI coding assistant (Claude). Similaun+ was a little winter gift; Similaun+D is what came out of the first experiences and the feedback on it.
 
